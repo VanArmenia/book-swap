@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum BookStatus {
+  AVAILABLE
+  RESERVED
+  SWAPPED
+}
+enum SwapStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  COMPLETED
+}
+// id matches the Neon Auth user id
+model Profile {
+  id       String        @id
+  name     String
+  email    String
+  city     String
+  books    Book[]
+  requests SwapRequest[]
+  messages Message[]
+  ratingsGiven    Rating[] @relation("rater")
+  ratingsReceived Rating[] @relation("ratee")
+}
+model Book {
+  id          String        @id @default(cuid())
+  title       String
+  author      String
+  isbn        String?
+  condition   String
+  coverUrl    String?
+  hasPhoto    Boolean       @default(false)
+  photo       BookPhoto?
+  status      BookStatus    @default(AVAILABLE)
+  ownerId     String
+  owner       Profile          @relation(fields: [ownerId], references: [id])
+  offeredIn   SwapRequest[] @relation("offered")
+  requestedIn SwapRequest[] @relation("requested")
+  createdAt   DateTime      @default(now())
+}
+model SwapRequest {
+  id          String     @id @default(cuid())
+  status      SwapStatus @default(PENDING)
+  requesterId String
+  requester   Profile       @relation(fields: [requesterId], references: [id])
+  offeredId   String
+  offered     Book       @relation("offered", fields: [offeredId], references: [id], onDelete: Cascade)
+  requestedId String
+  requested   Book       @relation("requested", fields: [requestedId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  ratings     Rating[]
+  createdAt   DateTime   @default(now())
+}
+
+model BookPhoto {
+  bookId String @id
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  mime   String
+  data   Bytes
+}
+
+model Message {
+  id        String      @id @default(cuid())
+  swapId    String
+  swap      SwapRequest @relation(fields: [swapId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    Profile     @relation(fields: [senderId], references: [id])
+  body      String
+  createdAt DateTime    @default(now())
+}
+
+model Rating {
+  id        String      @id @default(cuid())
+  swapId    String
+  swap      SwapRequest @relation(fields: [swapId], references: [id], onDelete: Cascade)
+  raterId   String
+  rater     Profile     @relation("rater", fields: [raterId], references: [id])
+  rateeId   String
+  ratee     Profile     @relation("ratee", fields: [rateeId], references: [id])
+  score     Int
+  comment   String?
+  createdAt DateTime    @default(now())
+
+  @@unique([swapId, raterId])
+}
