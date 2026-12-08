@@ -1,18 +1,28 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth/server";
 
-// Runs on every page so the session cookie is refreshed here (cookies can't be
-// written while a page renders). Only the listed pages require a login.
-const options = {
-  loginUrl: "/login",
-  publicRoutes: ["/", "/books", "/register", "/users", "/api/books"],
-};
-const protect = auth.middleware(options);
+const protect = auth.middleware({ loginUrl: "/login" });
 
-export default function proxy(req: NextRequest) {
-  return protect(req);
+// Pages anyone can open without signing in
+const PUBLIC = ["/", "/login", "/register", "/books", "/users"];
+const isPublic = (path: string) =>
+  PUBLIC.some((p) =>
+    p === "/" ? path === "/" : path === p || path.startsWith(p + "/"),
+  );
+
+export default async function proxy(req: NextRequest) {
+  const res = await protect(req);
+  const redirectsToLogin =
+    res.status >= 300 && res.status < 400 && res.headers.has("location");
+  if (isPublic(req.nextUrl.pathname) && redirectsToLogin) {
+    const next = NextResponse.next();
+    for (const cookie of res.headers.getSetCookie())
+      next.headers.append("Set-Cookie", cookie);
+    return next;
+  }
+  return res;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/).*)"],
 };

@@ -21,13 +21,13 @@ type Book = {
 
 async function shrink(file: File): Promise<File> {
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
+  const scale = Math.min(1, 600 / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bmp.width * scale);
   canvas.height = Math.round(bmp.height * scale);
   canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((r) =>
-    canvas.toBlob(r, "image/jpeg", 0.8),
+    canvas.toBlob(r, "image/jpeg", 0.7),
   );
   return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
 }
