@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import { requireUser, requireUserId } from "@/lib/session";
+import { notifySwap } from "@/lib/email";
 
 const text = z.string().trim().min(1).max(200);
 const data = (f: FormData) => Object.fromEntries(f);
@@ -92,7 +93,7 @@ export async function saveBook(f: FormData) {
   let photo: { data: Uint8Array<ArrayBuffer>; mime: string } | null = null;
   const file = f.get("photo");
   if (file instanceof File && file.size > 0) {
-    if (file.size > 500_000) throw new Error("Photo is too large (max 0,5 MB)");
+    if (file.size > 1_000_000) throw new Error("Photo is too large (max 1 MB)");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const mime = imageMime(bytes);
     if (!mime) throw new Error("Photo must be a JPEG, PNG or WebP image");
@@ -153,10 +154,12 @@ export async function requestSwap(f: FormData) {
   const dup = await db.swapRequest.findFirst({
     where: { offeredId, requestedId, status: "PENDING" },
   });
-  if (!dup)
-    await db.swapRequest.create({
+  if (!dup) {
+    const swap = await db.swapRequest.create({
       data: { requesterId: userId, offeredId, requestedId },
     });
+    notifySwap(swap.id, "requested");
+  }
   redirect("/swaps");
 }
 
@@ -166,7 +169,9 @@ export async function updateSwap(f: FormData) {
   const action = z
     .enum(["accept", "decline", "cancel", "complete"])
     .parse(f.get("action"));
-  await db.$transaction(async (tx) => {
+  const event = await db.$transaction(async (tx) => {
+    let event: "accepted" | "declined" | "cancelled" | "completed" | null =
+      null;
     const s = await tx.swapRequest.findUniqueOrThrow({
       where: { id },
       include: { requested: true },
@@ -193,26 +198,32 @@ export async function updateSwap(f: FormData) {
         },
         data: { status: "CANCELLED" },
       });
+      event = "accepted";
     } else if (
       (action === "decline" && isOwner) ||
       (action === "cancel" && isRequester)
     ) {
-      await tx.swapRequest.updateMany({
+      const r = await tx.swapRequest.updateMany({
         where: { id, status: "PENDING" },
         data: { status: action === "decline" ? "DECLINED" : "CANCELLED" },
       });
+      if (r.count) event = action === "decline" ? "declined" : "cancelled";
     } else if (action === "complete" && isOwner) {
       const done = await tx.swapRequest.updateMany({
         where: { id, status: "ACCEPTED" },
         data: { status: "COMPLETED" },
       });
-      if (done.count)
+      if (done.count) {
         await tx.book.updateMany({
           where: { id: { in: books } },
           data: { status: "SWAPPED" },
         });
+        event = "completed";
+      }
     }
+    return event;
   });
+  if (event) notifySwap(id, event);
   revalidatePath("/swaps");
 }
 

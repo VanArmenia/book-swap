@@ -4,29 +4,83 @@ import { Suspense } from "react";
 import { getUser } from "@/lib/session";
 import { logout } from "@/lib/actions";
 
-export const metadata = { title: "BookSwap" };
+export const metadata = {
+  title: "BookSwap",
+  description: "Swap the books you've read for the ones you want.",
+};
+
+const link = "px-3 py-2 text-gray-600 hover:text-black";
 
 async function UserLinks() {
-  return (await getUser()) ? (<>
-    <Link href="/my-books">My books</Link>
-    <Link href="/swaps">Swaps</Link>
-    <form action={logout}><button>Log out</button></form>
-  </>) : (<>
-    <Link href="/login">Log in</Link>
-    <Link href="/register">Sign up</Link>
-  </>);
+  return (await getUser()) ? (
+    <>
+      <Link href="/books" className={link}>
+        Explore
+      </Link>
+      <Link href="/my-books" className={link}>
+        My books
+      </Link>
+      <Link href="/swaps" className={link}>
+        Swaps
+      </Link>
+      <form action={logout}>
+        <button className="bg-transparent px-3 py-2 text-gray-600 hover:bg-transparent hover:text-black">
+          Log out
+        </button>
+      </form>
+    </>
+  ) : (
+    <>
+      <Link href="/books" className={link}>
+        Explore
+      </Link>
+      <Link href="/login" className={link}>
+        Sign in
+      </Link>
+      <Link
+        href="/register"
+        className="ml-1 rounded-md bg-emerald-700 px-5 py-2 font-medium text-white hover:bg-emerald-800"
+      >
+        Join →
+      </Link>
+    </>
+  );
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="max-w-3xl mx-auto p-4">
-        <nav className="flex flex-wrap gap-4 items-center mb-8">
-          <Link href="/" className="font-bold">BookSwap</Link>
-          <Link href="/books">Browse</Link>
-          <Suspense><UserLinks /></Suspense>
-        </nav>
-        <main className="space-y-6">{children}</main>
+      <body className="font-sans text-gray-900">
+        <header className="border-b border-gray-200">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <Link href="/" className="font-serif text-2xl font-bold">
+              BookSwap
+            </Link>
+            <form
+              action="/books"
+              className="order-last flex w-full items-center gap-2 rounded-md bg-gray-100 px-3 sm:order-none sm:w-auto sm:flex-1"
+            >
+              <span aria-hidden className="text-gray-400">
+                ⌕
+              </span>
+              <input
+                name="q"
+                placeholder="Search for books, authors, cities…"
+                aria-label="Search books"
+                className="flex-1 bg-transparent"
+                style={{ border: 0, outline: "none" }}
+              />
+            </form>
+            <nav className="ml-auto flex items-center text-sm sm:ml-0">
+              <Suspense fallback={null}>
+                <UserLinks />
+              </Suspense>
+            </nav>
+          </div>
+        </header>
+        <main className="mx-auto max-w-5xl px-4 py-8 space-y-6">
+          {children}
+        </main>
       </body>
     </html>
   );

@@ -1,5 +1,11 @@
 @import "tailwindcss";
-input, select { @apply border border-gray-300 rounded px-3 py-2; }
-button { @apply bg-emerald-700 text-white rounded px-3 py-2 cursor-pointer; }
-.card { @apply border border-gray-200 rounded-lg p-4 space-y-2; }
-.form { @apply flex flex-col gap-3 max-w-sm; }
+
+/* Defaults live in the base layer so utility classes (bg-transparent, border-0, ...) can override them */
+@layer base {
+  input, select { @apply border border-gray-300 rounded px-3 py-2; }
+  button { @apply bg-emerald-700 text-white rounded px-3 py-2 cursor-pointer; }
+}
+@layer components {
+  .card { @apply border border-gray-200 rounded-lg p-4 space-y-2; }
+  .form { @apply flex flex-col gap-3 max-w-sm; }
+}
