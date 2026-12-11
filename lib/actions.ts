@@ -5,7 +5,24 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import { requireUser, requireUserId } from "@/lib/session";
-import { notifySwap } from "@/lib/email";
+import { notifySwap, notifyReport } from "@/lib/email";
+import { isBlockedBetween } from "@/lib/blocks";
+import { cancelOpenSwap } from "@/lib/swaps";
+
+// Abuse limits
+const MAX_BOOKS = 100;
+const MAX_PENDING_REQUESTS = 10;
+const MAX_PENDING_PER_OWNER = 3;
+const MAX_REQUESTS_PER_DAY = 20;
+const MAX_MESSAGES_PER_10_MIN = 20;
+const MAX_REPORTS_PER_DAY = 5;
+const DAY = 24 * 60 * 60 * 1000;
+
+// Only these pages may be returned to after block/report
+const safePath = (p: unknown) =>
+  typeof p === "string" && /^\/(swaps|blocked|books|users\/[\w-]+)$/.test(p)
+    ? p
+    : "/swaps";
 
 const text = z.string().trim().min(1).max(200);
 const data = (f: FormData) => Object.fromEntries(f);
@@ -85,7 +102,9 @@ function imageMime(b: Uint8Array) {
   return null;
 }
 
-export async function saveBook(f: FormData) {
+export async function saveBook(
+  f: FormData,
+): Promise<{ error?: string } | void> {
   const ownerId = await requireUserId();
   const { coverUrl, ...fields } = bookSchema.parse(data(f));
   const book = { ...fields, coverUrl: coverUrl || null };
@@ -93,10 +112,11 @@ export async function saveBook(f: FormData) {
   let photo: { data: Uint8Array<ArrayBuffer>; mime: string } | null = null;
   const file = f.get("photo");
   if (file instanceof File && file.size > 0) {
-    if (file.size > 1_000_000) throw new Error("Photo is too large (max 1 MB)");
+    if (file.size > 1_000_000)
+      return { error: "Photo is too large (max 1 MB)" };
     const bytes = new Uint8Array(await file.arrayBuffer());
     const mime = imageMime(bytes);
-    if (!mime) throw new Error("Photo must be a JPEG, PNG or WebP image");
+    if (!mime) return { error: "Photo must be a JPEG, PNG or WebP image" };
     photo = { data: bytes, mime };
   }
 
@@ -108,6 +128,8 @@ export async function saveBook(f: FormData) {
     });
     if (!r.count) return;
   } else {
+    if ((await db.book.count({ where: { ownerId } })) >= MAX_BOOKS)
+      return { error: `You can list up to ${MAX_BOOKS} books.` };
     bookId = (await db.book.create({ data: { ...book, ownerId } })).id;
   }
   if (photo) {
@@ -150,7 +172,34 @@ export async function requestSwap(f: FormData) {
       where: { id: requestedId, ownerId: { not: userId }, status: "AVAILABLE" },
     }),
   ]);
-  if (!offered || !requested) redirect("/books");
+  if (
+    !offered ||
+    !requested ||
+    (await isBlockedBetween(userId, requested.ownerId))
+  )
+    redirect("/books?notice=unavailable");
+
+  const [pending, pendingWithOwner, today] = await Promise.all([
+    db.swapRequest.count({ where: { requesterId: userId, status: "PENDING" } }),
+    db.swapRequest.count({
+      where: {
+        requesterId: userId,
+        status: "PENDING",
+        requested: { ownerId: requested.ownerId },
+      },
+    }),
+    db.swapRequest.count({
+      where: {
+        requesterId: userId,
+        createdAt: { gt: new Date(Date.now() - DAY) },
+      },
+    }),
+  ]);
+  if (pending >= MAX_PENDING_REQUESTS) redirect("/books?notice=limit_pending");
+  if (pendingWithOwner >= MAX_PENDING_PER_OWNER)
+    redirect("/books?notice=limit_owner");
+  if (today >= MAX_REQUESTS_PER_DAY) redirect("/books?notice=limit_daily");
+
   const dup = await db.swapRequest.findFirst({
     where: { offeredId, requestedId, status: "PENDING" },
   });
@@ -158,7 +207,7 @@ export async function requestSwap(f: FormData) {
     const swap = await db.swapRequest.create({
       data: { requesterId: userId, offeredId, requestedId },
     });
-    notifySwap(swap.id, "requested");
+    notifySwap(swap.id, "requested", userId);
   }
   redirect("/swaps");
 }
@@ -167,63 +216,110 @@ export async function updateSwap(f: FormData) {
   const userId = await requireUserId();
   const id = String(f.get("id"));
   const action = z
-    .enum(["accept", "decline", "cancel", "complete"])
+    .enum(["accept", "decline", "cancel", "confirm"])
     .parse(f.get("action"));
-  const event = await db.$transaction(async (tx) => {
-    let event: "accepted" | "declined" | "cancelled" | "completed" | null =
-      null;
-    const s = await tx.swapRequest.findUniqueOrThrow({
-      where: { id },
-      include: { requested: true },
-    });
-    const isOwner = s.requested.ownerId === userId;
-    const isRequester = s.requesterId === userId;
-    const books = [s.offeredId, s.requestedId];
-    if (action === "accept" && isOwner && s.status === "PENDING") {
-      const locked = await tx.book.updateMany({
-        where: { id: { in: books }, status: "AVAILABLE" },
-        data: { status: "RESERVED" },
-      });
-      if (locked.count !== 2) throw new Error("A book is no longer available");
-      const won = await tx.swapRequest.updateMany({
-        where: { id, status: "PENDING" },
-        data: { status: "ACCEPTED" },
-      });
-      if (won.count !== 1) throw new Error("Request changed, try again");
-      await tx.swapRequest.updateMany({
-        where: {
-          id: { not: id },
-          status: "PENDING",
-          OR: [{ offeredId: { in: books } }, { requestedId: { in: books } }],
-        },
-        data: { status: "CANCELLED" },
+  const s = await db.swapRequest.findFirst({
+    where: {
+      id,
+      OR: [{ requesterId: userId }, { requested: { ownerId: userId } }],
+    },
+    include: { requested: { select: { ownerId: true } } },
+  });
+  if (!s) redirect("/swaps?notice=unavailable");
+  const isOwner = s.requested.ownerId === userId;
+  const books = [s.offeredId, s.requestedId];
+  type Ev = "accepted" | "declined" | "cancelled" | "confirmed" | "completed";
+  let event: Ev | null = null;
+
+  try {
+    if (action === "accept" && isOwner) {
+      if (await isBlockedBetween(s.requesterId, userId))
+        redirect("/swaps?notice=unavailable");
+      await db.$transaction(async (tx) => {
+        const locked = await tx.book.updateMany({
+          where: { id: { in: books }, status: "AVAILABLE" },
+          data: { status: "RESERVED" },
+        });
+        if (locked.count !== 2) throw new Error("UNAVAILABLE");
+        const won = await tx.swapRequest.updateMany({
+          where: { id, status: "PENDING" },
+          data: { status: "ACCEPTED", acceptedAt: new Date() },
+        });
+        if (won.count !== 1) throw new Error("UNAVAILABLE");
+        await tx.swapRequest.updateMany({
+          where: {
+            id: { not: id },
+            status: "PENDING",
+            OR: [{ offeredId: { in: books } }, { requestedId: { in: books } }],
+          },
+          data: { status: "CANCELLED" },
+        });
       });
       event = "accepted";
-    } else if (
-      (action === "decline" && isOwner) ||
-      (action === "cancel" && isRequester)
-    ) {
-      const r = await tx.swapRequest.updateMany({
+    } else if (action === "decline" && isOwner) {
+      const r = await db.swapRequest.updateMany({
         where: { id, status: "PENDING" },
-        data: { status: action === "decline" ? "DECLINED" : "CANCELLED" },
+        data: { status: "DECLINED" },
       });
-      if (r.count) event = action === "decline" ? "declined" : "cancelled";
-    } else if (action === "complete" && isOwner) {
-      const done = await tx.swapRequest.updateMany({
-        where: { id, status: "ACCEPTED" },
-        data: { status: "COMPLETED" },
-      });
-      if (done.count) {
-        await tx.book.updateMany({
-          where: { id: { in: books } },
-          data: { status: "SWAPPED" },
+      if (r.count) event = "declined";
+    } else if (action === "cancel") {
+      // Either person can cancel an accepted swap; only the requester can withdraw a pending one
+      const cancelled = await db.$transaction(async (tx) => {
+        const accepted = await tx.swapRequest.updateMany({
+          where: { id, status: "ACCEPTED" },
+          data: { status: "CANCELLED" },
         });
-        event = "completed";
-      }
+        if (accepted.count) {
+          await tx.book.updateMany({
+            where: { id: { in: books }, status: "RESERVED" },
+            data: { status: "AVAILABLE" },
+          });
+          return true;
+        }
+        const pending = await tx.swapRequest.updateMany({
+          where: { id, status: "PENDING", requesterId: userId },
+          data: { status: "CANCELLED" },
+        });
+        return pending.count > 0;
+      });
+      if (cancelled) event = "cancelled";
+    } else if (action === "confirm") {
+      // Each person confirms they received their book; the swap completes when both have
+      const mine = isOwner
+        ? { ownerConfirmed: true }
+        : { requesterConfirmed: true };
+      const notYet = isOwner
+        ? { ownerConfirmed: false }
+        : { requesterConfirmed: false };
+      const first = await db.swapRequest.updateMany({
+        where: { id, status: "ACCEPTED", ...notYet },
+        data: mine,
+      });
+      const finished = await db.$transaction(async (tx) => {
+        const done = await tx.swapRequest.updateMany({
+          where: {
+            id,
+            status: "ACCEPTED",
+            ownerConfirmed: true,
+            requesterConfirmed: true,
+          },
+          data: { status: "COMPLETED" },
+        });
+        if (done.count)
+          await tx.book.updateMany({
+            where: { id: { in: books } },
+            data: { status: "SWAPPED" },
+          });
+        return done.count > 0;
+      });
+      event = finished ? "completed" : first.count ? "confirmed" : null;
     }
-    return event;
-  });
-  if (event) notifySwap(id, event);
+  } catch (e) {
+    if (e instanceof Error && e.message === "UNAVAILABLE")
+      redirect("/swaps?notice=unavailable");
+    throw e;
+  }
+  if (event) notifySwap(id, event, userId);
   revalidatePath("/swaps");
 }
 
@@ -237,10 +333,110 @@ export async function sendMessage(f: FormData) {
       status: { in: ["PENDING", "ACCEPTED", "COMPLETED"] },
       OR: [{ requesterId: userId }, { requested: { ownerId: userId } }],
     },
+    include: { requested: { select: { ownerId: true } } },
   });
   if (!swap) return;
+  const otherId =
+    swap.requesterId === userId ? swap.requested.ownerId : swap.requesterId;
+  if (await isBlockedBetween(userId, otherId))
+    redirect("/swaps?notice=cannot_message");
+  const recent = await db.message.count({
+    where: {
+      senderId: userId,
+      createdAt: { gt: new Date(Date.now() - 10 * 60 * 1000) },
+    },
+  });
+  if (recent >= MAX_MESSAGES_PER_10_MIN)
+    redirect("/swaps?notice=limit_messages");
   await db.message.create({ data: { swapId, senderId: userId, body } });
   revalidatePath("/swaps");
+}
+
+export async function blockUser(f: FormData) {
+  const me = await requireUserId();
+  const target = String(f.get("userId"));
+  const back = safePath(f.get("returnTo"));
+  if (
+    target === me ||
+    !(await db.profile.findUnique({
+      where: { id: target },
+      select: { id: true },
+    }))
+  )
+    redirect(back);
+  await db.$transaction(async (tx) => {
+    await tx.block.createMany({
+      data: [{ blockerId: me, blockedId: target }],
+      skipDuplicates: true,
+    });
+    const open = await tx.swapRequest.findMany({
+      where: {
+        status: { in: ["PENDING", "ACCEPTED"] },
+        OR: [
+          { requesterId: me, requested: { ownerId: target } },
+          { requesterId: target, requested: { ownerId: me } },
+        ],
+      },
+      select: { id: true },
+    });
+    for (const sw of open) await cancelOpenSwap(tx, sw.id);
+  });
+  revalidatePath("/swaps");
+  // The blocked person's page is no longer reachable, so don't return to it
+  redirect(
+    back.startsWith("/users/")
+      ? "/books?notice=blocked"
+      : `${back}?notice=blocked`,
+  );
+}
+
+export async function unblockUser(f: FormData) {
+  const me = await requireUserId();
+  await db.block.deleteMany({
+    where: { blockerId: me, blockedId: String(f.get("userId")) },
+  });
+  redirect("/blocked?notice=unblocked");
+}
+
+export async function reportUser(f: FormData) {
+  const me = await requireUserId();
+  const p = z
+    .object({
+      userId: z.string().min(1),
+      reason: z.enum(["spam", "scam", "harassment", "inappropriate", "other"]),
+      details: z.string().trim().max(1000),
+      swapId: z.string(),
+    })
+    .parse({
+      userId: f.get("userId"),
+      reason: f.get("reason"),
+      details: f.get("details") ?? "",
+      swapId: f.get("swapId") ?? "",
+    });
+  const back = safePath(f.get("returnTo"));
+  if (
+    p.userId === me ||
+    !(await db.profile.findUnique({
+      where: { id: p.userId },
+      select: { id: true },
+    }))
+  )
+    redirect(back);
+  const today = await db.report.count({
+    where: { reporterId: me, createdAt: { gt: new Date(Date.now() - DAY) } },
+  });
+  if (today >= MAX_REPORTS_PER_DAY) redirect(`${back}?notice=limit_reports`);
+  const report = await db.report.create({
+    data: {
+      reporterId: me,
+      reportedId: p.userId,
+      reason: p.reason,
+      details: p.details || null,
+      swapId: p.swapId || null,
+    },
+  });
+  notifyReport(report.id);
+  redirect(`${back}?notice=reported`);
 }
 
 export async function rateSwap(f: FormData) {
