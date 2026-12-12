@@ -5,6 +5,7 @@ import { getUser } from "@/lib/session";
 import { isBlockedBetween } from "@/lib/blocks";
 import Notice from "@/components/notice";
 import SafetyMenu from "@/components/safety-menu";
+import BookCover from "@/components/book-cover";
 
 export default async function Page({
   params,
@@ -21,6 +22,7 @@ export default async function Page({
     select: {
       name: true,
       city: true,
+      bio: true,
       books: { where: { status: "AVAILABLE" }, orderBy: { createdAt: "desc" } },
       ratingsReceived: {
         include: { rater: { select: { name: true } } },
@@ -34,35 +36,75 @@ export default async function Page({
   return (
     <>
       <Notice code={notice} />
-      <h1 className="text-2xl font-bold">{user.name}</h1>
-      <p>
-        {user.city} · {stars(summary)}
-      </p>
-      {me && me !== id && <SafetyMenu userId={id} returnTo={`/users/${id}`} />}
-      <h2 className="text-xl font-semibold">Available books</h2>
-      {user.books.length === 0 && <p>No books available right now.</p>}
-      {user.books.map((b) => {
-        const img = bookImage(b);
-        return (
-          <div key={b.id} className="card flex gap-3">
-            {img && <img src={img} alt="" className="h-20 w-auto rounded" />}
-            <p>
-              {b.title} · {b.author} ({b.condition})
-            </p>
-          </div>
-        );
-      })}
-      <h2 className="text-xl font-semibold">Reviews</h2>
-      {user.ratingsReceived.length === 0 && <p>No reviews yet.</p>}
-      {user.ratingsReceived.map((r) => (
-        <div key={r.id} className="card">
-          <p>
-            {"★".repeat(r.score)}
-            {"☆".repeat(5 - r.score)} from {r.rater.name}
+      <section className="card flex items-center gap-4">
+        <span
+          aria-hidden
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-serif text-3xl text-emerald-800"
+        >
+          {user.name.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 space-y-1">
+          <h1 className="page-title">{user.name}</h1>
+          <p className="text-gray-600">
+            {user.city} · {stars(summary)}
           </p>
-          {r.comment && <p>{r.comment}</p>}
+          {user.bio && (
+            <p className="whitespace-pre-wrap pt-1 text-gray-700">{user.bio}</p>
+          )}
         </div>
-      ))}
+      </section>
+      {me && me !== id && <SafetyMenu userId={id} returnTo={`/users/${id}`} />}
+
+      <section className="space-y-4">
+        <h2 className="font-serif text-2xl">Available books</h2>
+        {user.books.length === 0 && (
+          <p className="card text-center text-gray-600">
+            No books available right now.
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+          {user.books.map((b) => (
+            <div
+              key={b.id}
+              className="card flex flex-col items-center gap-2 p-4 text-center"
+            >
+              <BookCover
+                title={b.title}
+                src={bookImage(b)}
+                className="h-36 w-24"
+              />
+              <p className="font-serif leading-snug">{b.title}</p>
+              <p className="text-sm text-gray-600">{b.author}</p>
+              <span className="badge border border-gray-200 bg-white text-gray-700">
+                {b.condition}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="font-serif text-2xl">Reviews</h2>
+        {user.ratingsReceived.length === 0 && (
+          <p className="card text-center text-gray-600">No reviews yet.</p>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {user.ratingsReceived.map((r) => (
+            <div key={r.id} className="card">
+              <p>
+                <span className="text-lg text-amber-500">
+                  {"★".repeat(r.score)}
+                  {"☆".repeat(5 - r.score)}
+                </span>{" "}
+                <span className="text-sm text-gray-600">
+                  from {r.rater.name}
+                </span>
+              </p>
+              {r.comment && <p className="text-gray-700">“{r.comment}”</p>}
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   );
 }

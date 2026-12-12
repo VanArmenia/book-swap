@@ -1,15 +1,64 @@
+import Link from "next/link";
 import { register } from "@/lib/actions";
-export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const { error } = await searchParams;
-  return (<>
-    <h1 className="text-2xl font-bold">Sign up</h1>
-    {error && <p className="text-red-600">{error}</p>}
-    <form action={register} className="form">
-      <input name="name" placeholder="Name" required />
-      <input name="city" placeholder="City" required />
-      <input name="email" type="email" placeholder="Email" required />
-      <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} required />
-      <button>Create account</button>
-    </form>
-  </>);
+  return (
+    <div className="mx-auto max-w-md space-y-6 py-6">
+      <div className="space-y-2 text-center">
+        <h1 className="page-title">Join BookSwap</h1>
+        <p className="text-gray-600">
+          Create an account and start swapping the books you&apos;ve finished.
+        </p>
+      </div>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {error}
+        </p>
+      )}
+      <form action={register} className="card form">
+        <label className="field">
+          Name
+          <input name="name" autoComplete="name" required />
+        </label>
+        <label className="field">
+          City
+          <input
+            name="city"
+            placeholder="So people nearby can find you"
+            required
+          />
+        </label>
+        <label className="field">
+          Email
+          <input name="email" type="email" autoComplete="email" required />
+        </label>
+        <label className="field">
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            placeholder="At least 8 characters"
+            required
+          />
+        </label>
+        <button>Create account</button>
+      </form>
+      <p className="text-center text-sm text-gray-600">
+        Already have an account?{" "}
+        <Link href="/login" className="font-medium text-emerald-700 underline">
+          Log in
+        </Link>
+      </p>
+    </div>
+  );
 }

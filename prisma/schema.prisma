@@ -23,6 +23,7 @@ model Profile {
   name     String
   email    String
   city     String
+  bio      String?
   books    Book[]
   requests SwapRequest[]
   messages Message[]

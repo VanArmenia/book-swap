@@ -1,12 +1,207 @@
-import { saveProfile } from "@/lib/actions";
+import Link from "next/link";
+import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-export default async function Page() {
-  await requireUser();
-  return (<>
-    <h1 className="text-2xl font-bold">Your city</h1>
-    <form action={saveProfile} className="form">
-      <input name="city" placeholder="City" required />
-      <button>Save</button>
-    </form>
-  </>);
+import { saveProfile } from "@/lib/actions";
+import { ratingsFor } from "@/lib/ratings";
+import Notice from "@/components/notice";
+
+function Stat({
+  href,
+  value,
+  label,
+  hint,
+}: {
+  href: string;
+  value: string | number;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="card space-y-1 p-4 transition hover:bg-gray-100"
+    >
+      <p className="font-serif text-3xl leading-none">{value}</p>
+      <p className="text-sm font-medium text-gray-700">{label}</p>
+      {hint && <p className="muted">{hint}</p>}
+    </Link>
+  );
+}
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string }>;
+}) {
+  const { notice } = await searchParams;
+  const user = await requireUser();
+  const profile = await db.profile.findUnique({ where: { id: user.id } });
+
+  // No profile yet: short first-time setup
+  if (!profile) {
+    return (
+      <div className="mx-auto max-w-md space-y-6 py-6">
+        <div className="space-y-2 text-center">
+          <h1 className="page-title">Set up your profile</h1>
+          <p className="text-gray-600">
+            Your city helps other readers find books near them. One last step
+            before you can list books.
+          </p>
+        </div>
+        <form action={saveProfile} className="card form">
+          <label className="field">
+            Name
+            <input
+              name="name"
+              defaultValue={user.name}
+              maxLength={200}
+              required
+            />
+          </label>
+          <label className="field">
+            City
+            <input name="city" maxLength={200} required />
+          </label>
+          <label className="field">
+            About you (optional)
+            <textarea
+              name="bio"
+              rows={3}
+              maxLength={500}
+              placeholder="What do you like to read?"
+            />
+          </label>
+          <button>Save and continue</button>
+        </form>
+      </div>
+    );
+  }
+
+  const me = user.id;
+  const mine = { OR: [{ requesterId: me }, { requested: { ownerId: me } }] };
+  const [listed, available, sent, received, active, completed, ratings] =
+    await Promise.all([
+      db.book.count({ where: { ownerId: me } }),
+      db.book.count({ where: { ownerId: me, status: "AVAILABLE" } }),
+      db.swapRequest.count({ where: { requesterId: me, status: "PENDING" } }),
+      db.swapRequest.count({
+        where: { requested: { ownerId: me }, status: "PENDING" },
+      }),
+      db.swapRequest.count({ where: { ...mine, status: "ACCEPTED" } }),
+      db.swapRequest.count({ where: { ...mine, status: "COMPLETED" } }),
+      ratingsFor([me]),
+    ]);
+  const rating = ratings.get(me);
+
+  return (
+    <>
+      <Notice code={notice} />
+      <section className="card flex flex-wrap items-center gap-4">
+        <span
+          aria-hidden
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-serif text-3xl text-emerald-800"
+        >
+          {profile.name.charAt(0).toUpperCase()}
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <h1 className="page-title">{profile.name}</h1>
+          <p className="text-gray-600">{profile.city}</p>
+        </div>
+        <Link
+          href={`/users/${me}`}
+          className="btn-outline w-full justify-center sm:w-auto"
+        >
+          View public profile
+        </Link>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-serif text-2xl">Your activity</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <Stat
+            href="/my-books"
+            value={listed}
+            label="Books listed"
+            hint={`${available} available`}
+          />
+          <Stat
+            href="/swaps"
+            value={sent + received}
+            label="Pending requests"
+            hint={`${received} received · ${sent} sent`}
+          />
+          <Stat href="/swaps" value={active} label="Active swaps" />
+          <Stat href="/swaps" value={completed} label="Completed swaps" />
+          <Stat
+            href={`/users/${me}`}
+            value={rating ? rating.avg.toFixed(1) : "–"}
+            label="Rating"
+            hint={
+              rating
+                ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}`
+                : "No reviews yet"
+            }
+          />
+        </div>
+      </section>
+
+      <div className="grid items-start gap-6 md:grid-cols-[1fr_20rem]">
+        <section className="card">
+          <h2 className="font-serif text-xl">Your details</h2>
+          <form action={saveProfile} className="form">
+            <label className="field">
+              Name
+              <input
+                name="name"
+                defaultValue={profile.name}
+                maxLength={200}
+                required
+              />
+            </label>
+            <label className="field">
+              City
+              <input
+                name="city"
+                defaultValue={profile.city}
+                maxLength={200}
+                required
+              />
+            </label>
+            <label className="field">
+              About you
+              <textarea
+                name="bio"
+                rows={4}
+                maxLength={500}
+                defaultValue={profile.bio ?? ""}
+                placeholder="What do you like to read? Where can you meet for swaps?"
+              />
+            </label>
+            <p className="muted">
+              Name, city and about you are shown on your public profile.
+            </p>
+            <button className="self-start">Save changes</button>
+          </form>
+        </section>
+
+        <section className="card">
+          <h2 className="font-serif text-xl">Account</h2>
+          <p className="text-sm">
+            <span className="text-gray-500">Email</span>
+            <br />
+            {user.email}
+          </p>
+          <p className="muted">
+            Only you see your email. Other readers contact you through the swap
+            chat.
+          </p>
+          <p className="border-t border-gray-200 pt-3 text-sm">
+            <Link href="/blocked" className="underline">
+              Blocked people
+            </Link>
+          </p>
+        </section>
+      </div>
+    </>
+  );
 }

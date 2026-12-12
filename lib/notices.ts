@@ -9,6 +9,7 @@ const NOTICES: Record<string, string> = {
   cannot_message: "You can't message this person.",
   blocked: "User blocked. Open swaps with them were cancelled and you won't see each other's books.",
   unblocked: "User unblocked.",
+  saved: "Profile saved.",
   reported: "Thanks, your report was sent to the BookSwap team.",
 };
 

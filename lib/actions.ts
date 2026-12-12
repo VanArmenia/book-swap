@@ -71,13 +71,26 @@ export async function logout() {
 
 export async function saveProfile(f: FormData) {
   const user = await requireUser();
-  const city = text.parse(f.get("city"));
+  const p = z
+    .object({ name: text, city: text, bio: z.string().trim().max(500) })
+    .parse({
+      name: f.get("name") ?? user.name,
+      city: f.get("city"),
+      bio: f.get("bio") ?? "",
+    });
+  const bio = p.bio || null;
+  const existing = await db.profile.findUnique({
+    where: { id: user.id },
+    select: { id: true },
+  });
   await db.profile.upsert({
     where: { id: user.id },
-    create: { id: user.id, name: user.name, email: user.email, city },
-    update: { city },
+    create: { id: user.id, email: user.email, name: p.name, city: p.city, bio },
+    update: { name: p.name, city: p.city, bio },
   });
-  redirect("/my-books");
+  revalidatePath("/profile");
+  // First-time setup continues to the shelf; later edits stay on the page
+  redirect(existing ? "/profile?notice=saved" : "/my-books");
 }
 
 const bookSchema = z.object({
