@@ -24,6 +24,7 @@ model Profile {
   email    String
   city     String
   bio      String?
+  deletedAt DateTime?
   books    Book[]
   requests SwapRequest[]
   messages Message[]

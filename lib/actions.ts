@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 import { requireUser, requireUserId } from "@/lib/session";
-import { notifySwap, notifyReport } from "@/lib/email";
+import { notifySwap, notifyReport, notifyAccountClosed } from "@/lib/email";
 import { isBlockedBetween } from "@/lib/blocks";
 import { cancelOpenSwap } from "@/lib/swaps";
 
@@ -363,6 +363,129 @@ export async function sendMessage(f: FormData) {
     redirect("/swaps?notice=limit_messages");
   await db.message.create({ data: { swapId, senderId: userId, body } });
   revalidatePath("/swaps");
+}
+
+// Deletes the Neon Auth account. Tries the sign-in API first; if Neon refuses (for example because
+// self-service deletion is not enabled), falls back to the Neon API when NEON_API_KEY, NEON_PROJECT_ID
+// and NEON_BRANCH_ID are set. The reason for a failure is always printed in the server log.
+async function deleteLogin(userId: string, password: string) {
+  const res = await auth.deleteUser({ password });
+  if (!res.error) return true;
+  console.error("Neon Auth deleteUser failed:", JSON.stringify(res.error));
+
+  const {
+    NEON_API_KEY: key,
+    NEON_PROJECT_ID: project,
+    NEON_BRANCH_ID: branch,
+  } = process.env;
+  if (!key || !project || !branch) {
+    console.error(
+      "No Neon API fallback configured (NEON_API_KEY, NEON_PROJECT_ID, NEON_BRANCH_ID).",
+    );
+    return false;
+  }
+  try {
+    const url = `https://console.neon.tech/api/v2/projects/${encodeURIComponent(project)}/branches/${encodeURIComponent(branch)}/auth/users/${encodeURIComponent(userId)}`;
+    const r = await fetch(url, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok)
+      console.error("Neon API delete user failed:", r.status, await r.text());
+    return r.ok;
+  } catch (e) {
+    console.error("Neon API delete user failed:", e);
+    return false;
+  }
+}
+
+export async function deleteAccount(f: FormData) {
+  const user = await requireUser();
+  const me = user.id;
+  if (
+    String(f.get("confirm") ?? "")
+      .trim()
+      .toUpperCase() !== "DELETE"
+  )
+    redirect("/profile?notice=delete_confirm");
+  const password = String(f.get("password") ?? "");
+  if (!password) redirect("/profile?notice=delete_password");
+  // Re-check the password before anything is removed
+  const check = await auth.signIn.email({ email: user.email, password });
+  if (check.error) redirect("/profile?notice=delete_password");
+
+  // 1. Remove the person's data. Safe to run again if a later step failed.
+  const closed = await db.$transaction(
+    async (tx) => {
+      const open = await tx.swapRequest.findMany({
+        where: {
+          status: { in: ["PENDING", "ACCEPTED"] },
+          OR: [{ requesterId: me }, { requested: { ownerId: me } }],
+        },
+        include: {
+          requester: true,
+          offered: true,
+          requested: { include: { owner: true } },
+        },
+      });
+      const mails: {
+        to: { name: string; email: string };
+        offered: string;
+        requested: string;
+      }[] = [];
+      for (const s of open) {
+        if (await cancelOpenSwap(tx, s.id)) {
+          const other = s.requesterId === me ? s.requested.owner : s.requester;
+          mails.push({
+            to: { name: other.name, email: other.email },
+            offered: s.offered.title,
+            requested: s.requested.title,
+          });
+        }
+      }
+      await tx.block.deleteMany({
+        where: { OR: [{ blockerId: me }, { blockedId: me }] },
+      });
+      await tx.message.deleteMany({ where: { senderId: me } });
+      await tx.rating.updateMany({
+        where: { raterId: me },
+        data: { comment: null },
+      });
+      await tx.bookPhoto.deleteMany({ where: { book: { ownerId: me } } });
+      // Books that were never swapped are deleted. Swapped ones stay in the other person's history.
+      await tx.book.deleteMany({
+        where: { ownerId: me, status: { not: "SWAPPED" } },
+      });
+      await tx.book.updateMany({
+        where: { ownerId: me },
+        data: { hasPhoto: false },
+      });
+      await tx.profile.updateMany({
+        where: { id: me },
+        data: {
+          name: "Deleted user",
+          email: `deleted-${me}@deleted.invalid`,
+          city: "",
+          bio: null,
+          deletedAt: new Date(),
+        },
+      });
+      return mails;
+    },
+    { timeout: 20000 },
+  );
+  notifyAccountClosed(closed);
+
+  // 2. Delete the login itself
+  if (!(await deleteLogin(me, password)))
+    redirect("/profile?notice=delete_login_failed");
+  try {
+    await auth.signOut();
+  } catch {
+    // the session is already gone
+  }
+  redirect("/?notice=deleted");
 }
 
 export async function blockUser(f: FormData) {

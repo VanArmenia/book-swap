@@ -66,7 +66,9 @@ export default async function Page({
   function renderSwap(s: (typeof swaps)[number]) {
     const owner = s.requested.ownerId === me;
     const other = owner ? s.requester : s.requested.owner;
-    const otherLink = (
+    const otherLink = other.deletedAt ? (
+      <span className="font-medium">{other.name}</span>
+    ) : (
       <Link href={`/users/${other.id}`} className="font-medium underline">
         {other.name}
       </Link>

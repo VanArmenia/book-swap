@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/session";
 import { bookImage } from "@/lib/ratings";
+import Notice from "@/components/notice";
 
 const green =
   "inline-flex items-center gap-2 rounded-md bg-emerald-700 px-6 py-3 font-medium text-white hover:bg-emerald-800";
@@ -69,11 +70,17 @@ const Bullets = ({ items }: { items: string[] }) => (
   </ul>
 );
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string }>;
+}) {
+  const { notice } = await searchParams;
   const [books, user] = await Promise.all([latestBooks(), getUser()]);
 
   return (
     <div className="space-y-20 pb-10">
+      <Notice code={notice} />
       {/* Hero */}
       <section className="text-center space-y-6 pt-6">
         <h1 className="font-serif text-4xl sm:text-5xl leading-tight">

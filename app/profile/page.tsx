@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { saveProfile } from "@/lib/actions";
+import { saveProfile, deleteAccount } from "@/lib/actions";
 import { ratingsFor } from "@/lib/ratings";
 import Notice from "@/components/notice";
 
@@ -28,6 +28,49 @@ function Stat({
   );
 }
 
+function DeleteForm({ email }: { email: string }) {
+  return (
+    <form action={deleteAccount} className="card form bg-white">
+      {/* Gives password managers a username to fill, so they leave the confirmation box alone */}
+      <input
+        type="text"
+        name="username"
+        value={email}
+        autoComplete="username"
+        readOnly
+        tabIndex={-1}
+        aria-hidden
+        className="sr-only"
+      />
+      <label className="field">
+        Type DELETE to confirm
+        <input
+          name="confirm"
+          placeholder="DELETE"
+          autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-form-type="other"
+          required
+          className="border-red-300"
+        />
+      </label>
+      <label className="field">
+        Your password
+        <input
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+      </label>
+      <button className="self-start bg-red-700 hover:bg-red-800">
+        Permanently delete my account
+      </button>
+    </form>
+  );
+}
+
 export default async function Page({
   searchParams,
 }: {
@@ -36,6 +79,23 @@ export default async function Page({
   const { notice } = await searchParams;
   const user = await requireUser();
   const profile = await db.profile.findUnique({ where: { id: user.id } });
+
+  // Data already removed but the login could not be deleted: let the person finish
+  if (profile?.deletedAt) {
+    return (
+      <div className="mx-auto max-w-md space-y-6 py-6">
+        <Notice code={notice} />
+        <div className="space-y-2 text-center">
+          <h1 className="page-title">Finish deleting your account</h1>
+          <p className="text-gray-600">
+            Your BookSwap data is already removed. Enter your password to delete
+            your login too.
+          </p>
+        </div>
+        <DeleteForm email={user.email} />
+      </div>
+    );
+  }
 
   // No profile yet: short first-time setup
   if (!profile) {
@@ -202,6 +262,41 @@ export default async function Page({
           </p>
         </section>
       </div>
+
+      <section className="rounded-2xl border border-red-200 bg-red-50/50 p-5">
+        <details>
+          <summary className="cursor-pointer font-medium text-red-800">
+            Delete my account
+          </summary>
+          <div className="mt-4 space-y-4">
+            <div className="space-y-2 text-sm text-gray-700">
+              <p>
+                <b>This can&apos;t be undone.</b> When you delete your account:
+              </p>
+              <ul className="list-disc space-y-1 pl-5">
+                <li>
+                  Your name, email, city, bio, listed books, book photos and
+                  messages are deleted.
+                </li>
+                <li>
+                  Your open swaps are cancelled, and the other people are
+                  emailed.
+                </li>
+                <li>
+                  Completed swaps stay in the other person&apos;s history under
+                  &ldquo;Deleted user&rdquo;.
+                </li>
+                <li>
+                  Ratings you gave stay as a score only, without your name or
+                  comment.
+                </li>
+                <li>Safety reports that involve you are kept.</li>
+              </ul>
+            </div>
+            <DeleteForm email={user.email} />
+          </div>
+        </details>
+      </section>
     </>
   );
 }

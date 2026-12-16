@@ -126,6 +126,34 @@ export function notifySwap(swapId: string, event: Event, actorId?: string) {
   });
 }
 
+// Tells the other people in open swaps that a member closed their account.
+// The data is captured before deletion, so nothing is read from the database afterwards.
+export function notifyAccountClosed(
+  items: {
+    to: { name: string; email: string };
+    offered: string;
+    requested: string;
+  }[],
+) {
+  if (!items.length) return;
+  after(async () => {
+    try {
+      const base = (process.env.APP_URL ?? "").replace(/\/$/, "");
+      const link = base
+        ? `<p><a href="${base}/swaps">Open your swaps</a></p>`
+        : "";
+      for (const i of items)
+        await send(
+          i.to.email,
+          "A swap was cancelled",
+          `<p>Hi ${esc(i.to.name)},</p><p>The other person closed their BookSwap account, so the swap of <b>${esc(i.offered)}</b> for <b>${esc(i.requested)}</b> was cancelled. Your book is available for swaps again.</p>${link}`,
+        );
+    } catch (e) {
+      console.error("notifyAccountClosed failed", e);
+    }
+  });
+}
+
 // Tells the site admin (ADMIN_EMAIL) about a new report. Reports are always stored in the database too.
 export function notifyReport(reportId: string) {
   after(async () => {

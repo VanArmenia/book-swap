@@ -17,6 +17,10 @@ export async function requireUser() {
 // Signed in and has a profile (needed to own books and swap)
 export async function requireUserId() {
   const { id } = await requireUser();
-  if (!(await db.profile.findUnique({ where: { id } }))) redirect("/profile");
+  const profile = await db.profile.findUnique({
+    where: { id },
+    select: { deletedAt: true },
+  });
+  if (!profile || profile.deletedAt) redirect("/profile");
   return id;
 }
