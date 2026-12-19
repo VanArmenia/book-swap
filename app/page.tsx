@@ -29,7 +29,7 @@ const lift = ["mt-6", "-mt-2", "mt-12", "mt-0", "mt-8", "-mt-4"];
 async function latestBooks() {
   try {
     return await db.book.findMany({
-      where: { status: "AVAILABLE" },
+      where: { status: "AVAILABLE", owner: { suspendedAt: null } },
       orderBy: { createdAt: "desc" },
       take: 12,
       select: {

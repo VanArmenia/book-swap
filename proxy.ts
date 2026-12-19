@@ -4,7 +4,16 @@ import { auth } from "@/lib/auth/server";
 const protect = auth.middleware({ loginUrl: "/login" });
 
 // Pages anyone can open without signing in
-const PUBLIC = ["/", "/login", "/register", "/books", "/users"];
+const PUBLIC = [
+  "/",
+  "/login",
+  "/register",
+  "/books",
+  "/users",
+  "/privacy",
+  "/terms",
+  "/api/books",
+];
 const isPublic = (path: string) =>
   PUBLIC.some((p) =>
     p === "/" ? path === "/" : path === p || path.startsWith(p + "/"),

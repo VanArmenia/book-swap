@@ -51,6 +51,17 @@ export default async function Page({
             required
           />
         </label>
+        <p className="muted">
+          By joining you agree to the{" "}
+          <Link href="/terms" className="underline">
+            terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline">
+            privacy policy
+          </Link>
+          .
+        </p>
         <button>Create account</button>
       </form>
       <p className="text-center text-sm text-gray-600">

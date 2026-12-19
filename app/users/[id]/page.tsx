@@ -24,6 +24,7 @@ export default async function Page({
       city: true,
       bio: true,
       deletedAt: true,
+      suspendedAt: true,
       books: { where: { status: "AVAILABLE" }, orderBy: { createdAt: "desc" } },
       ratingsReceived: {
         include: { rater: { select: { name: true } } },
@@ -32,7 +33,12 @@ export default async function Page({
       },
     },
   });
-  if (!user || user.deletedAt || (me && (await isBlockedBetween(me, id))))
+  if (
+    !user ||
+    user.deletedAt ||
+    user.suspendedAt ||
+    (me && (await isBlockedBetween(me, id)))
+  )
     notFound();
   const summary = (await ratingsFor([id])).get(id);
   return (

@@ -21,6 +21,7 @@ export default async function Page({
   const books = await db.book.findMany({
     where: {
       status: "AVAILABLE",
+      owner: { suspendedAt: null },
       ...(me && { ownerId: { notIn: [me, ...hidden] } }),
       OR: [
         { title: contains },

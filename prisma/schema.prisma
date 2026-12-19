@@ -25,6 +25,7 @@ model Profile {
   city     String
   bio      String?
   deletedAt DateTime?
+  suspendedAt DateTime?
   books    Book[]
   requests SwapRequest[]
   messages Message[]
@@ -46,7 +47,7 @@ model Book {
   photo       BookPhoto?
   status      BookStatus    @default(AVAILABLE)
   ownerId     String
-  owner       Profile          @relation(fields: [ownerId], references: [id])
+  owner       Profile       @relation(fields: [ownerId], references: [id])
   offeredIn   SwapRequest[] @relation("offered")
   requestedIn SwapRequest[] @relation("requested")
   createdAt   DateTime      @default(now())
@@ -55,7 +56,7 @@ model SwapRequest {
   id          String     @id @default(cuid())
   status      SwapStatus @default(PENDING)
   requesterId String
-  requester   Profile       @relation(fields: [requesterId], references: [id])
+  requester   Profile    @relation(fields: [requesterId], references: [id])
   offeredId   String
   offered     Book       @relation("offered", fields: [offeredId], references: [id], onDelete: Cascade)
   requestedId String
