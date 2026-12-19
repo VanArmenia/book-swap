@@ -16,10 +16,12 @@ const NOTICES: Record<string, string> = {
   unblocked: "User unblocked.",
   saved: "Profile saved.",
   deleted: "Your account was deleted. Goodbye, and thanks for swapping.",
-  delete_confirm: "Type DELETE in the box to confirm. Nothing was deleted.",
+  delete_confirm:
+    "The confirmation box must contain the word DELETE (nothing else). Nothing was deleted.",
   delete_password: "That password didn't work. Nothing was deleted.",
   delete_login_failed:
     "Your BookSwap data was removed, but we couldn't delete your login. Please try again below.",
+  limit_wishes: "Your wishlist is full (20 books). Remove one to add another.",
   reported: "Thanks, your report was sent to the BookSwap team.",
 };
 

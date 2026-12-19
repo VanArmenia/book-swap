@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
 import { deleteBook } from "@/lib/actions";
@@ -16,7 +17,14 @@ export default async function Page() {
     <>
       <div className="space-y-2">
         <h1 className="page-title">My books</h1>
-        <p className="text-gray-600">The books you&apos;re ready to swap.</p>
+        <p className="text-gray-600">
+          The books you&apos;re ready to swap. Looking for something? Add it to
+          your{" "}
+          <Link href="/wishlist" className="underline">
+            wishlist
+          </Link>
+          .
+        </p>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[24rem_1fr]">

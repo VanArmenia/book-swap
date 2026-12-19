@@ -5,38 +5,80 @@ import { requestSwap } from "@/lib/actions";
 import { bookImage, ratingsFor, stars } from "@/lib/ratings";
 import { blockedWith } from "@/lib/blocks";
 import { releaseStaleSwaps } from "@/lib/swaps";
+import type { Prisma } from "@prisma/client";
+import { wishlistMatches } from "@/lib/wishlist";
+import Pagination from "@/components/pagination";
+import BrowseTabs from "@/components/browse-tabs";
 import Notice from "@/components/notice";
 import BookCover from "@/components/book-cover";
+
+const PAGE_SIZE = 12;
+const CONDITIONS = ["New", "Good", "Worn"];
 
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; notice?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    condition?: string;
+    city?: string;
+    page?: string;
+    notice?: string;
+  }>;
 }) {
-  const { q = "", notice } = await searchParams;
+  const sp = await searchParams;
+  const q = (sp.q ?? "").slice(0, 100);
+  const city = (sp.city ?? "").slice(0, 100);
+  const condition = CONDITIONS.includes(sp.condition ?? "")
+    ? sp.condition!
+    : "";
+  const notice = sp.notice;
   const me = (await getUser())?.id;
   await releaseStaleSwaps();
   const hidden = me ? await blockedWith(me) : [];
   const contains = { contains: q, mode: "insensitive" as const };
-  const books = await db.book.findMany({
-    where: {
-      status: "AVAILABLE",
-      owner: { suspendedAt: null },
-      ...(me && { ownerId: { notIn: [me, ...hidden] } }),
+  const where: Prisma.BookWhereInput = {
+    status: "AVAILABLE",
+    owner: {
+      suspendedAt: null,
+      ...(city && { city: { equals: city, mode: "insensitive" as const } }),
+    },
+    ...(condition && { condition }),
+    ...(me && { ownerId: { notIn: [me, ...hidden] } }),
+    ...(q && {
       OR: [
         { title: contains },
         { author: contains },
         { owner: { city: contains } },
       ],
-    },
+    }),
+  };
+  const total = await db.book.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(Math.max(1, parseInt(sp.page ?? "1", 10) || 1), pages);
+  const books = await db.book.findMany({
+    where,
     include: { owner: { select: { id: true, name: true, city: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 50,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
+  const cityRows = await db.profile.groupBy({
+    by: ["city"],
+    where: {
+      suspendedAt: null,
+      deletedAt: null,
+      books: { some: { status: "AVAILABLE" } },
+    },
+    orderBy: { city: "asc" },
+  });
+  const cities = cityRows.map((c) => c.city).filter(Boolean);
   const ratings = await ratingsFor([...new Set(books.map((b) => b.ownerId))]);
   const mine = me
     ? await db.book.findMany({ where: { ownerId: me, status: "AVAILABLE" } })
     : [];
+  const matches = me ? (await wishlistMatches(me, hidden, 1)).total : 0;
+  const filtered = Boolean(q || condition || city);
   return (
     <>
       <Notice code={notice} />
@@ -47,21 +89,51 @@ export default async function Page({
             Find something to read, then offer one of your own in return.
           </p>
         </div>
-        <form className="flex gap-2">
+        <BrowseTabs active="books" />
+        <form className="grid gap-2 sm:grid-cols-[1fr_9rem_11rem_auto]">
           <input
             name="q"
             defaultValue={q}
             placeholder="Title, author or city"
             aria-label="Search books"
-            className="flex-1 min-w-0 px-4"
+            className="min-w-0 px-4"
           />
+          <select
+            name="condition"
+            defaultValue={condition}
+            aria-label="Condition"
+          >
+            <option value="">Any condition</option>
+            {CONDITIONS.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <select name="city" defaultValue={city} aria-label="City">
+            <option value="">All cities</option>
+            {city &&
+              !cities.some((c) => c.toLowerCase() === city.toLowerCase()) && (
+                <option>{city}</option>
+              )}
+            {cities.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
           <button>Search</button>
         </form>
-        {q && (
+        {matches > 0 && (
+          <p className="rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            {matches} {matches === 1 ? "book" : "books"} on your wishlist{" "}
+            {matches === 1 ? "is" : "are"} available.{" "}
+            <Link href="/wishlist" className="font-medium underline">
+              See them
+            </Link>
+          </p>
+        )}
+        {filtered && (
           <p className="muted">
-            {books.length} {books.length === 1 ? "book" : "books"} for “{q}”.{" "}
+            {total} {total === 1 ? "book" : "books"} found.{" "}
             <Link href="/books" className="underline">
-              Clear search
+              Clear filters
             </Link>
           </p>
         )}
@@ -71,8 +143,8 @@ export default async function Page({
         <div className="card space-y-2 py-10 text-center">
           <p className="font-serif text-xl">Nothing here yet</p>
           <p className="text-gray-600">
-            {q
-              ? "Try another title, author or city."
+            {filtered
+              ? "Try other filters or another search."
               : "No books are listed right now. Be the first!"}
           </p>
           {me && (
@@ -153,6 +225,12 @@ export default async function Page({
           </article>
         ))}
       </div>
+      <Pagination
+        path="/books"
+        params={{ q, condition, city }}
+        page={page}
+        pages={pages}
+      />
     </>
   );
 }

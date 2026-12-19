@@ -25,6 +25,7 @@ export default async function Page({
       bio: true,
       deletedAt: true,
       suspendedAt: true,
+      wishes: { orderBy: { createdAt: "desc" }, take: 20 },
       books: { where: { status: "AVAILABLE" }, orderBy: { createdAt: "desc" } },
       ratingsReceived: {
         include: { rater: { select: { name: true } } },
@@ -90,6 +91,25 @@ export default async function Page({
           ))}
         </div>
       </section>
+
+      {user.wishes.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="font-serif text-2xl">Looking for</h2>
+          <ul className="card space-y-1.5">
+            {user.wishes.map((w) => (
+              <li key={w.id}>
+                <span className="font-serif">{w.title}</span>
+                {w.author && (
+                  <span className="text-gray-600"> · {w.author}</span>
+                )}
+                {w.note && (
+                  <span className="text-sm text-gray-500"> ({w.note})</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="space-y-4">
         <h2 className="font-serif text-2xl">Reviews</h2>
