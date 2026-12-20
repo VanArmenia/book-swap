@@ -1,13 +1,16 @@
 import "./globals.css";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getUser } from "@/lib/session";
 import { logout } from "@/lib/actions";
 import { isAdminEmail } from "@/lib/admin";
 
-export const metadata = {
-  title: "BookSwap",
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
+  title: { default: "BookSwap", template: "%s · BookSwap" },
   description: "Swap the books you've read for the ones you want.",
+  openGraph: { siteName: "BookSwap", type: "website" },
 };
 
 const link =

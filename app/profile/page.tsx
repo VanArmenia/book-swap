@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { saveProfile, deleteAccount } from "@/lib/actions";
 import { ratingsFor } from "@/lib/ratings";
+import { knownCities } from "@/lib/city";
+import CityInput from "@/components/city-input";
 import Notice from "@/components/notice";
 
 function Stat({
@@ -80,6 +82,7 @@ export default async function Page({
   const user = await requireUser();
   const profile = await db.profile.findUnique({ where: { id: user.id } });
 
+  const cities = await knownCities();
   // Data already removed but the login could not be deleted: let the person finish
   if (profile?.deletedAt) {
     return (
@@ -120,7 +123,7 @@ export default async function Page({
           </label>
           <label className="field">
             City
-            <input name="city" maxLength={200} required />
+            <CityInput cities={cities} />
           </label>
           <label className="field">
             About you (optional)
@@ -220,12 +223,7 @@ export default async function Page({
             </label>
             <label className="field">
               City
-              <input
-                name="city"
-                defaultValue={profile.city}
-                maxLength={200}
-                required
-              />
+              <CityInput cities={cities} defaultValue={profile.city} />
             </label>
             <label className="field">
               About you

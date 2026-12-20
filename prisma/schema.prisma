@@ -26,6 +26,7 @@ model Profile {
   bio      String?
   deletedAt DateTime?
   suspendedAt DateTime?
+  createdAt   DateTime @default(now())
   books    Book[]
   wishes   WishlistItem[]
   requests SwapRequest[]
@@ -43,6 +44,9 @@ model Book {
   author      String
   isbn        String?
   condition   String
+  language    String?
+  genre       String?
+  edition     String?
   coverUrl    String?
   hasPhoto    Boolean       @default(false)
   photo       BookPhoto?

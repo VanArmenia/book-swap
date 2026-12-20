@@ -1,6 +1,14 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { bookImage, ratingsFor, stars } from "@/lib/ratings";
+import {
+  bookImage,
+  memberSince,
+  ratingsFor,
+  stars,
+  swapCounts,
+  swapsText,
+} from "@/lib/ratings";
 import { getUser } from "@/lib/session";
 import { isBlockedBetween } from "@/lib/blocks";
 import Notice from "@/components/notice";
@@ -23,6 +31,7 @@ export default async function Page({
       name: true,
       city: true,
       bio: true,
+      createdAt: true,
       deletedAt: true,
       suspendedAt: true,
       wishes: { orderBy: { createdAt: "desc" }, take: 20 },
@@ -42,6 +51,7 @@ export default async function Page({
   )
     notFound();
   const summary = (await ratingsFor([id])).get(id);
+  const completed = (await swapCounts([id])).get(id) ?? 0;
   return (
     <>
       <Notice code={notice} />
@@ -56,6 +66,10 @@ export default async function Page({
           <h1 className="page-title">{user.name}</h1>
           <p className="text-gray-600">
             {user.city} · {stars(summary)}
+          </p>
+          <p className="text-sm text-gray-500">
+            {swapsText(completed)} completed · Member since{" "}
+            {memberSince(user.createdAt)}
           </p>
           {user.bio && (
             <p className="whitespace-pre-wrap pt-1 text-gray-700">{user.bio}</p>
@@ -73,9 +87,10 @@ export default async function Page({
         )}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {user.books.map((b) => (
-            <div
+            <Link
               key={b.id}
-              className="card flex flex-col items-center gap-2 p-4 text-center"
+              href={`/books/${b.id}`}
+              className="card flex flex-col items-center gap-2 p-4 text-center hover:bg-gray-100"
             >
               <BookCover
                 title={b.title}
@@ -87,7 +102,7 @@ export default async function Page({
               <span className="badge border border-gray-200 bg-white text-gray-700">
                 {b.condition}
               </span>
-            </div>
+            </Link>
           ))}
         </div>
       </section>

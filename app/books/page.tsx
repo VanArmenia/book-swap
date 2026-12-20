@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { getUser } from "@/lib/session";
 import { db } from "@/lib/db";
-import { requestSwap } from "@/lib/actions";
-import { bookImage, ratingsFor, stars } from "@/lib/ratings";
+import {
+  bookImage,
+  ratingsFor,
+  stars,
+  swapCounts,
+  swapsText,
+} from "@/lib/ratings";
+import { knownCities } from "@/lib/city";
+import { CONDITIONS, GENRES, LANGUAGES, oneOf } from "@/lib/book-meta";
+import OfferForm from "@/components/offer-form";
 import { blockedWith } from "@/lib/blocks";
 import { releaseStaleSwaps } from "@/lib/swaps";
 import type { Prisma } from "@prisma/client";
@@ -13,7 +21,6 @@ import Notice from "@/components/notice";
 import BookCover from "@/components/book-cover";
 
 const PAGE_SIZE = 12;
-const CONDITIONS = ["New", "Good", "Worn"];
 
 export default async function Page({
   searchParams,
@@ -22,6 +29,9 @@ export default async function Page({
     q?: string;
     condition?: string;
     city?: string;
+    language?: string;
+    genre?: string;
+    sort?: string;
     page?: string;
     notice?: string;
   }>;
@@ -29,9 +39,9 @@ export default async function Page({
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 100);
   const city = (sp.city ?? "").slice(0, 100);
-  const condition = CONDITIONS.includes(sp.condition ?? "")
-    ? sp.condition!
-    : "";
+  const condition = oneOf(CONDITIONS, sp.condition);
+  const language = oneOf(LANGUAGES, sp.language);
+  const genre = oneOf(GENRES, sp.genre);
   const notice = sp.notice;
   const me = (await getUser())?.id;
   await releaseStaleSwaps();
@@ -44,6 +54,8 @@ export default async function Page({
       ...(city && { city: { equals: city, mode: "insensitive" as const } }),
     },
     ...(condition && { condition }),
+    ...(language && { language }),
+    ...(genre && { genre }),
     ...(me && { ownerId: { notIn: [me, ...hidden] } }),
     ...(q && {
       OR: [
@@ -53,32 +65,71 @@ export default async function Page({
       ],
     }),
   };
+  const myCity = me
+    ? (
+        await db.profile.findUnique({
+          where: { id: me },
+          select: { city: true },
+        })
+      )?.city || ""
+    : "";
+  const nearbySort = Boolean(myCity) && !city && sp.sort !== "newest";
+  const sameCity = { equals: myCity, mode: "insensitive" as const };
+  const include = { owner: { select: { id: true, name: true, city: true } } };
+  const order = [{ createdAt: "desc" as const }, { id: "desc" as const }];
   const total = await db.book.count({ where });
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(Math.max(1, parseInt(sp.page ?? "1", 10) || 1), pages);
-  const books = await db.book.findMany({
-    where,
-    include: { owner: { select: { id: true, name: true, city: true } } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
-  });
-  const cityRows = await db.profile.groupBy({
-    by: ["city"],
-    where: {
-      suspendedAt: null,
-      deletedAt: null,
-      books: { some: { status: "AVAILABLE" } },
-    },
-    orderBy: { city: "asc" },
-  });
-  const cities = cityRows.map((c) => c.city).filter(Boolean);
+  const skip = (page - 1) * PAGE_SIZE;
+  let books;
+  if (nearbySort) {
+    // Books from my own city first, then everyone else; paging runs across both lists
+    const near: Prisma.BookWhereInput = {
+      ...where,
+      owner: { ...(where.owner as object), city: sameCity },
+    };
+    const far: Prisma.BookWhereInput = {
+      AND: [where, { NOT: { owner: { city: sameCity } } }],
+    };
+    const nearTotal = await db.book.count({ where: near });
+    const nearTake = Math.max(0, Math.min(PAGE_SIZE, nearTotal - skip));
+    const nearRows = nearTake
+      ? await db.book.findMany({
+          where: near,
+          include,
+          orderBy: order,
+          skip,
+          take: nearTake,
+        })
+      : [];
+    const farRows =
+      nearRows.length < PAGE_SIZE
+        ? await db.book.findMany({
+            where: far,
+            include,
+            orderBy: order,
+            skip: Math.max(0, skip - nearTotal),
+            take: PAGE_SIZE - nearRows.length,
+          })
+        : [];
+    books = [...nearRows, ...farRows];
+  } else {
+    books = await db.book.findMany({
+      where,
+      include,
+      orderBy: order,
+      skip,
+      take: PAGE_SIZE,
+    });
+  }
+  const cities = await knownCities(true);
+  const swaps = await swapCounts([...new Set(books.map((b) => b.ownerId))]);
   const ratings = await ratingsFor([...new Set(books.map((b) => b.ownerId))]);
   const mine = me
     ? await db.book.findMany({ where: { ownerId: me, status: "AVAILABLE" } })
     : [];
   const matches = me ? (await wishlistMatches(me, hidden, 1)).total : 0;
-  const filtered = Boolean(q || condition || city);
+  const filtered = Boolean(q || condition || city || language || genre);
   return (
     <>
       <Notice code={notice} />
@@ -90,35 +141,65 @@ export default async function Page({
           </p>
         </div>
         <BrowseTabs active="books" />
-        <form className="grid gap-2 sm:grid-cols-[1fr_9rem_11rem_auto]">
-          <input
-            name="q"
-            defaultValue={q}
-            placeholder="Title, author or city"
-            aria-label="Search books"
-            className="min-w-0 px-4"
-          />
-          <select
-            name="condition"
-            defaultValue={condition}
-            aria-label="Condition"
-          >
-            <option value="">Any condition</option>
-            {CONDITIONS.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <select name="city" defaultValue={city} aria-label="City">
-            <option value="">All cities</option>
-            {city &&
-              !cities.some((c) => c.toLowerCase() === city.toLowerCase()) && (
-                <option>{city}</option>
-              )}
-            {cities.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <button>Search</button>
+        <form className="space-y-2">
+          <div className="flex gap-2">
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder="Title, author or city"
+              aria-label="Search books"
+              className="min-w-0 flex-1 px-4"
+            />
+            <button>Search</button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <select
+              name="condition"
+              defaultValue={condition}
+              aria-label="Condition"
+            >
+              <option value="">Any condition</option>
+              {CONDITIONS.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <select
+              name="language"
+              defaultValue={language}
+              aria-label="Language"
+            >
+              <option value="">Any language</option>
+              {LANGUAGES.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+            <select name="genre" defaultValue={genre} aria-label="Genre">
+              <option value="">Any genre</option>
+              {GENRES.map((g) => (
+                <option key={g}>{g}</option>
+              ))}
+            </select>
+            <select name="city" defaultValue={city} aria-label="City">
+              <option value="">All cities</option>
+              {city &&
+                !cities.some((c) => c.toLowerCase() === city.toLowerCase()) && (
+                  <option>{city}</option>
+                )}
+              {cities.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            {myCity && !city && (
+              <select
+                name="sort"
+                defaultValue={nearbySort ? "nearby" : "newest"}
+                aria-label="Sort"
+              >
+                <option value="nearby">Nearby first</option>
+                <option value="newest">Newest first</option>
+              </select>
+            )}
+          </div>
         </form>
         {matches > 0 && (
           <p className="rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
@@ -159,17 +240,31 @@ export default async function Page({
         {books.map((b) => (
           <article key={b.id} className="card flex flex-col gap-4">
             <div className="flex gap-4">
-              <BookCover
-                title={b.title}
-                src={bookImage(b)}
-                className="h-36 w-24"
-              />
+              <Link href={`/books/${b.id}`} className="shrink-0">
+                <BookCover
+                  title={b.title}
+                  src={bookImage(b)}
+                  className="h-36 w-24"
+                />
+              </Link>
               <div className="min-w-0 space-y-1.5">
-                <h2 className="font-serif text-lg leading-snug">{b.title}</h2>
+                <h2 className="font-serif text-lg leading-snug">
+                  <Link href={`/books/${b.id}`} className="hover:underline">
+                    {b.title}
+                  </Link>
+                </h2>
                 <p className="text-sm text-gray-600">{b.author}</p>
-                <span className="badge border border-gray-200 bg-white text-gray-700">
-                  {b.condition}
-                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="badge border border-gray-200 bg-white text-gray-700">
+                    {b.condition}
+                  </span>
+                  {b.language && (
+                    <span className="badge border border-gray-200 bg-white text-gray-700">
+                      {b.language}
+                    </span>
+                  )}
+                </div>
+                {b.genre && <p className="text-xs text-gray-500">{b.genre}</p>}
                 <p className="text-sm">
                   <Link
                     href={`/users/${b.owner.id}`}
@@ -179,55 +274,34 @@ export default async function Page({
                   </Link>
                   <span className="text-gray-500"> · {b.owner.city}</span>
                 </p>
+                {myCity &&
+                  b.owner.city.toLowerCase() === myCity.toLowerCase() && (
+                    <span className="badge bg-emerald-100 text-emerald-800">
+                      In your city
+                    </span>
+                  )}
                 <p className="text-sm text-gray-500">
-                  {stars(ratings.get(b.ownerId))}
+                  {stars(ratings.get(b.ownerId))} ·{" "}
+                  {swapsText(swaps.get(b.ownerId))}
                 </p>
               </div>
             </div>
-            {mine.length > 0 ? (
-              <form
-                action={requestSwap}
-                className="mt-auto flex flex-col gap-2 sm:flex-row"
-              >
-                <input type="hidden" name="requestedId" value={b.id} />
-                <select
-                  name="offeredId"
-                  aria-label="Book to offer"
-                  className="min-w-0 flex-1"
-                >
-                  {mine.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.title}
-                    </option>
-                  ))}
-                </select>
-                <button>Offer swap</button>
-              </form>
-            ) : (
-              <p className="mt-auto text-sm text-gray-500">
-                {me ? (
-                  <>
-                    Add a book to your shelf to offer a swap.{" "}
-                    <Link href="/my-books" className="underline">
-                      Add a book
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link href="/login" className="underline">
-                      Log in
-                    </Link>{" "}
-                    to offer a swap.
-                  </>
-                )}
-              </p>
-            )}
+            <div className="mt-auto">
+              <OfferForm bookId={b.id} signedIn={Boolean(me)} mine={mine} />
+            </div>
           </article>
         ))}
       </div>
       <Pagination
         path="/books"
-        params={{ q, condition, city }}
+        params={{
+          q,
+          condition,
+          city,
+          language,
+          genre,
+          sort: sp.sort === "newest" ? "newest" : undefined,
+        }}
         page={page}
         pages={pages}
       />

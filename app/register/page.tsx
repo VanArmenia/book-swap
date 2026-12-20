@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { register } from "@/lib/actions";
+import { knownCities } from "@/lib/city";
+import CityInput from "@/components/city-input";
 
 export default async function Page({
   searchParams,
@@ -7,6 +9,7 @@ export default async function Page({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const cities = await knownCities();
   return (
     <div className="mx-auto max-w-md space-y-6 py-6">
       <div className="space-y-2 text-center">
@@ -30,10 +33,9 @@ export default async function Page({
         </label>
         <label className="field">
           City
-          <input
-            name="city"
+          <CityInput
+            cities={cities}
             placeholder="So people nearby can find you"
-            required
           />
         </label>
         <label className="field">

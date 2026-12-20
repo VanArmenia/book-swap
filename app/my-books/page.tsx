@@ -52,6 +52,7 @@ export default async function Page() {
                   <h3 className="font-serif text-lg leading-snug">{b.title}</h3>
                   <p className="text-sm text-gray-600">
                     {b.author} · {b.condition}
+                    {b.language ? ` · ${b.language}` : ""}
                   </p>
                   <StatusBadge status={b.status} />
                 </div>
@@ -66,6 +67,12 @@ export default async function Page() {
                       <BookForm book={b} />
                     </div>
                   </details>
+                  <Link
+                    href={`/books/${b.id}`}
+                    className="btn-outline px-3 py-1.5 text-sm"
+                  >
+                    View &amp; share
+                  </Link>
                   <form action={deleteBook}>
                     <input type="hidden" name="id" value={b.id} />
                     <button className="btn-outline px-3 py-1.5 text-sm text-red-700">
