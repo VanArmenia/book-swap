@@ -14,6 +14,7 @@ const PUBLIC = [
   "/terms",
   "/api/books",
   "/wishlist",
+  "/api/health",
 ];
 const isPublic = (path: string) =>
   PUBLIC.some((p) =>

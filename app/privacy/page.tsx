@@ -94,6 +94,10 @@ export default function Page() {
         <li>Neon for our database and sign-in service.</li>
         <li>Resend to send emails.</li>
         <li>
+          Sentry to record technical error reports. They contain no messages,
+          cookies or personal details.
+        </li>
+        <li>
           Open Library to look up book details. Only the title, author or ISBN
           you search for is sent to them, not your personal data.
         </li>
