@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { getT } from "@/lib/i18n/server";
 import {
   bookImage,
   memberSince,
@@ -51,6 +52,7 @@ export default async function Page({
   )
     notFound();
   const summary = (await ratingsFor([id])).get(id);
+  const { t, locale } = await getT();
   const completed = (await swapCounts([id])).get(id) ?? 0;
   return (
     <>
@@ -65,11 +67,11 @@ export default async function Page({
         <div className="min-w-0 space-y-1">
           <h1 className="page-title">{user.name}</h1>
           <p className="text-gray-600">
-            {user.city} · {stars(summary)}
+            {user.city} · {stars(summary, t)}
           </p>
           <p className="text-sm text-gray-500">
-            {swapsText(completed)} completed · Member since{" "}
-            {memberSince(user.createdAt)}
+            {swapsText(t, completed)} completed · Member since{" "}
+            {memberSince(user.createdAt, locale)}
           </p>
           {user.bio && (
             <p className="whitespace-pre-wrap pt-1 text-gray-700">{user.bio}</p>

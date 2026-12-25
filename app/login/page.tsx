@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { login } from "@/lib/actions";
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
 
 export default async function Page({
   searchParams,
@@ -7,11 +9,12 @@ export default async function Page({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const { t } = await getT();
   return (
     <div className="mx-auto max-w-md space-y-6 py-6">
       <div className="space-y-2 text-center">
-        <h1 className="page-title">Welcome back</h1>
-        <p className="text-gray-600">Log in to manage your books and swaps.</p>
+        <h1 className="page-title">{t("login.title")}</h1>
+        <p className="text-gray-600">{t("login.subtitle")}</p>
       </div>
       {error && (
         <p
@@ -23,11 +26,11 @@ export default async function Page({
       )}
       <form action={login} className="card form">
         <label className="field">
-          Email
+          {t("login.email")}
           <input name="email" type="email" autoComplete="email" required />
         </label>
         <label className="field">
-          Password
+          {t("login.password")}
           <input
             name="password"
             type="password"
@@ -35,16 +38,19 @@ export default async function Page({
             required
           />
         </label>
-        <button>Log in</button>
+        <button>{t("login.submit")}</button>
       </form>
       <p className="text-center text-sm text-gray-600">
-        New here?{" "}
-        <Link
-          href="/register"
-          className="font-medium text-emerald-700 underline"
-        >
-          Join for free
-        </Link>
+        {rich(t("login.newHere"), {
+          a: (c) => (
+            <Link
+              href="/register"
+              className="font-medium text-emerald-700 underline"
+            >
+              {c}
+            </Link>
+          ),
+        })}
       </p>
     </div>
   );

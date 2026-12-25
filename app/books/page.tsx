@@ -10,6 +10,13 @@ import {
 } from "@/lib/ratings";
 import { knownCities } from "@/lib/city";
 import { CONDITIONS, GENRES, LANGUAGES, oneOf } from "@/lib/book-meta";
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
+import {
+  bookLanguage,
+  condition as condLabel,
+  genre as genreLabel,
+} from "@/lib/i18n/labels";
 import OfferForm from "@/components/offer-form";
 import { blockedWith } from "@/lib/blocks";
 import { releaseStaleSwaps } from "@/lib/swaps";
@@ -37,6 +44,7 @@ export default async function Page({
   }>;
 }) {
   const sp = await searchParams;
+  const { t, locale } = await getT();
   const q = (sp.q ?? "").slice(0, 100);
   const city = (sp.city ?? "").slice(0, 100);
   const condition = oneOf(CONDITIONS, sp.condition);
@@ -135,10 +143,8 @@ export default async function Page({
       <Notice code={notice} />
       <section className="space-y-4">
         <div className="space-y-2">
-          <h1 className="page-title">Browse books</h1>
-          <p className="text-gray-600">
-            Find something to read, then offer one of your own in return.
-          </p>
+          <h1 className="page-title">{t("browse.title")}</h1>
+          <p className="text-gray-600">{t("browse.subtitle")}</p>
         </div>
         <BrowseTabs active="books" />
         <form className="space-y-2">
@@ -146,41 +152,55 @@ export default async function Page({
             <input
               name="q"
               defaultValue={q}
-              placeholder="Title, author or city"
-              aria-label="Search books"
+              placeholder={t("browse.searchPlaceholder")}
+              aria-label={t("browse.searchLabel")}
               className="min-w-0 flex-1 px-4"
             />
-            <button>Search</button>
+            <button>{t("browse.search")}</button>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             <select
               name="condition"
               defaultValue={condition}
-              aria-label="Condition"
+              aria-label={t("browse.condition")}
             >
-              <option value="">Any condition</option>
+              <option value="">{t("browse.anyCondition")}</option>
               {CONDITIONS.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {condLabel(t, c)}
+                </option>
               ))}
             </select>
             <select
               name="language"
               defaultValue={language}
-              aria-label="Language"
+              aria-label={t("browse.language")}
             >
-              <option value="">Any language</option>
+              <option value="">{t("browse.anyLanguage")}</option>
               {LANGUAGES.map((l) => (
-                <option key={l}>{l}</option>
+                <option key={l} value={l}>
+                  {bookLanguage(l, locale, t)}
+                </option>
               ))}
             </select>
-            <select name="genre" defaultValue={genre} aria-label="Genre">
-              <option value="">Any genre</option>
+            <select
+              name="genre"
+              defaultValue={genre}
+              aria-label={t("browse.genre")}
+            >
+              <option value="">{t("browse.anyGenre")}</option>
               {GENRES.map((g) => (
-                <option key={g}>{g}</option>
+                <option key={g} value={g}>
+                  {genreLabel(t, g)}
+                </option>
               ))}
             </select>
-            <select name="city" defaultValue={city} aria-label="City">
-              <option value="">All cities</option>
+            <select
+              name="city"
+              defaultValue={city}
+              aria-label={t("browse.city")}
+            >
+              <option value="">{t("browse.allCities")}</option>
               {city &&
                 !cities.some((c) => c.toLowerCase() === city.toLowerCase()) && (
                   <option>{city}</option>
@@ -193,44 +213,47 @@ export default async function Page({
               <select
                 name="sort"
                 defaultValue={nearbySort ? "nearby" : "newest"}
-                aria-label="Sort"
+                aria-label={t("browse.sort")}
               >
-                <option value="nearby">Nearby first</option>
-                <option value="newest">Newest first</option>
+                <option value="nearby">{t("browse.sortNearby")}</option>
+                <option value="newest">{t("browse.sortNewest")}</option>
               </select>
             )}
           </div>
         </form>
         {matches > 0 && (
           <p className="rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            {matches} {matches === 1 ? "book" : "books"} on your wishlist{" "}
-            {matches === 1 ? "is" : "are"} available.{" "}
-            <Link href="/wishlist" className="font-medium underline">
-              See them
-            </Link>
+            {rich(t("browse.wishlistMatches", { count: matches }), {
+              a: (c) => (
+                <Link href="/wishlist" className="font-medium underline">
+                  {c}
+                </Link>
+              ),
+            })}
           </p>
         )}
         {filtered && (
           <p className="muted">
-            {total} {total === 1 ? "book" : "books"} found.{" "}
-            <Link href="/books" className="underline">
-              Clear filters
-            </Link>
+            {rich(t("browse.found", { count: total }), {
+              a: (c) => (
+                <Link href="/books" className="underline">
+                  {c}
+                </Link>
+              ),
+            })}
           </p>
         )}
       </section>
 
       {books.length === 0 && (
         <div className="card space-y-2 py-10 text-center">
-          <p className="font-serif text-xl">Nothing here yet</p>
+          <p className="font-serif text-xl">{t("browse.emptyTitle")}</p>
           <p className="text-gray-600">
-            {filtered
-              ? "Try other filters or another search."
-              : "No books are listed right now. Be the first!"}
+            {filtered ? t("browse.emptyFiltered") : t("browse.emptyNone")}
           </p>
           {me && (
             <Link href="/my-books" className="btn">
-              Add a book
+              {t("browse.addBook")}
             </Link>
           )}
         </div>
@@ -256,15 +279,19 @@ export default async function Page({
                 <p className="text-sm text-gray-600">{b.author}</p>
                 <div className="flex flex-wrap gap-1.5">
                   <span className="badge border border-gray-200 bg-white text-gray-700">
-                    {b.condition}
+                    {condLabel(t, b.condition)}
                   </span>
                   {b.language && (
                     <span className="badge border border-gray-200 bg-white text-gray-700">
-                      {b.language}
+                      {bookLanguage(b.language, locale, t)}
                     </span>
                   )}
                 </div>
-                {b.genre && <p className="text-xs text-gray-500">{b.genre}</p>}
+                {b.genre && (
+                  <p className="text-xs text-gray-500">
+                    {genreLabel(t, b.genre)}
+                  </p>
+                )}
                 <p className="text-sm">
                   <Link
                     href={`/users/${b.owner.id}`}
@@ -277,12 +304,12 @@ export default async function Page({
                 {myCity &&
                   b.owner.city.toLowerCase() === myCity.toLowerCase() && (
                     <span className="badge bg-emerald-100 text-emerald-800">
-                      In your city
+                      {t("browse.inYourCity")}
                     </span>
                   )}
                 <p className="text-sm text-gray-500">
-                  {stars(ratings.get(b.ownerId))} ·{" "}
-                  {swapsText(swaps.get(b.ownerId))}
+                  {stars(ratings.get(b.ownerId), t)} ·{" "}
+                  {swapsText(t, swaps.get(b.ownerId))}
                 </p>
               </div>
             </div>

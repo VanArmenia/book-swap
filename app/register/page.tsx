@@ -2,6 +2,8 @@ import Link from "next/link";
 import { register } from "@/lib/actions";
 import { knownCities } from "@/lib/city";
 import CityInput from "@/components/city-input";
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
 
 export default async function Page({
   searchParams,
@@ -10,13 +12,12 @@ export default async function Page({
 }) {
   const { error } = await searchParams;
   const cities = await knownCities();
+  const { t } = await getT();
   return (
     <div className="mx-auto max-w-md space-y-6 py-6">
       <div className="space-y-2 text-center">
-        <h1 className="page-title">Join BookSwap</h1>
-        <p className="text-gray-600">
-          Create an account and start swapping the books you&apos;ve finished.
-        </p>
+        <h1 className="page-title">{t("register.title")}</h1>
+        <p className="text-gray-600">{t("register.subtitle")}</p>
       </div>
       {error && (
         <p
@@ -28,49 +29,58 @@ export default async function Page({
       )}
       <form action={register} className="card form">
         <label className="field">
-          Name
+          {t("register.name")}
           <input name="name" autoComplete="name" required />
         </label>
         <label className="field">
-          City
+          {t("register.city")}
           <CityInput
             cities={cities}
-            placeholder="So people nearby can find you"
+            placeholder={t("register.cityPlaceholder")}
           />
         </label>
         <label className="field">
-          Email
+          {t("register.email")}
           <input name="email" type="email" autoComplete="email" required />
         </label>
         <label className="field">
-          Password
+          {t("register.password")}
           <input
             name="password"
             type="password"
             autoComplete="new-password"
             minLength={8}
-            placeholder="At least 8 characters"
+            placeholder={t("register.passwordPlaceholder")}
             required
           />
         </label>
         <p className="muted">
-          By joining you agree to the{" "}
-          <Link href="/terms" className="underline">
-            terms
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" className="underline">
-            privacy policy
-          </Link>
-          .
+          {rich(t("register.agree"), {
+            terms: (c) => (
+              <Link href="/terms" className="underline">
+                {c}
+              </Link>
+            ),
+            privacy: (c) => (
+              <Link href="/privacy" className="underline">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
-        <button>Create account</button>
+        <button>{t("register.submit")}</button>
       </form>
       <p className="text-center text-sm text-gray-600">
-        Already have an account?{" "}
-        <Link href="/login" className="font-medium text-emerald-700 underline">
-          Log in
-        </Link>
+        {rich(t("register.haveAccount"), {
+          a: (c) => (
+            <Link
+              href="/login"
+              className="font-medium text-emerald-700 underline"
+            >
+              {c}
+            </Link>
+          ),
+        })}
       </p>
     </div>
   );

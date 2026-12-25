@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import type { T } from "@/lib/i18n/translate";
 
 export async function ratingsFor(userIds: string[]) {
   const rows = await db.rating.groupBy({
@@ -34,17 +35,17 @@ export async function swapCounts(userIds: string[]) {
   return counts;
 }
 
-export const swapsText = (n = 0) => `${n} ${n === 1 ? "swap" : "swaps"}`;
+export const swapsText = (t: T, n = 0) => t("swaps.count", { count: n });
 
-export const memberSince = (d: Date) =>
-  d.toLocaleDateString("en", {
+export const memberSince = (d: Date, locale = "en") =>
+  d.toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
 
-export function stars(r?: { avg: number; count: number }) {
-  return r && r.count ? `★ ${r.avg.toFixed(1)} (${r.count})` : "No ratings yet";
+export function stars(r: { avg: number; count: number } | undefined, t: T) {
+  return r && r.count ? `★ ${r.avg.toFixed(1)} (${r.count})` : t("rating.none");
 }
 
 export function bookImage(b: {

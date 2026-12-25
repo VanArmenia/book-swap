@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/session";
 import { isBlockedBetween } from "@/lib/blocks";
+import { getT } from "@/lib/i18n/server";
 import {
   bookImage,
   memberSince,
@@ -60,6 +61,7 @@ export default async function Page({
   )
     notFound();
 
+  const { t, locale } = await getT();
   const available = book.status === "AVAILABLE";
   const mine = me
     ? await db.book.findMany({
@@ -123,9 +125,9 @@ export default async function Page({
                 <span className="text-gray-500"> · {book.owner.city}</span>
               </p>
               <p className="text-gray-500">
-                {stars(rating.get(book.ownerId))} ·{" "}
-                {swapsText(swaps.get(book.ownerId))} · Member since{" "}
-                {memberSince(book.owner.createdAt)}
+                {stars(rating.get(book.ownerId), t)} ·{" "}
+                {swapsText(t, swaps.get(book.ownerId))} · Member since{" "}
+                {memberSince(book.owner.createdAt, locale)}
               </p>
             </div>
           </div>
