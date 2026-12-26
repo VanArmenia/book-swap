@@ -2,13 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
+import { condition as condLabel } from "@/lib/i18n/labels";
 import {
   bookImage,
   memberSince,
   ratingsFor,
   stars,
   swapCounts,
-  swapsText,
 } from "@/lib/ratings";
 import { getUser } from "@/lib/session";
 import { isBlockedBetween } from "@/lib/blocks";
@@ -70,8 +70,10 @@ export default async function Page({
             {user.city} · {stars(summary, t)}
           </p>
           <p className="text-sm text-gray-500">
-            {swapsText(t, completed)} completed · Member since{" "}
-            {memberSince(user.createdAt, locale)}
+            {t("user.swapsCompleted", { count: completed })} ·{" "}
+            {t("book.memberSince", {
+              date: memberSince(user.createdAt, locale),
+            })}
           </p>
           {user.bio && (
             <p className="whitespace-pre-wrap pt-1 text-gray-700">{user.bio}</p>
@@ -81,11 +83,9 @@ export default async function Page({
       {me && me !== id && <SafetyMenu userId={id} returnTo={`/users/${id}`} />}
 
       <section className="space-y-4">
-        <h2 className="font-serif text-2xl">Available books</h2>
+        <h2 className="font-serif text-2xl">{t("user.available")}</h2>
         {user.books.length === 0 && (
-          <p className="card text-center text-gray-600">
-            No books available right now.
-          </p>
+          <p className="card text-center text-gray-600">{t("user.noBooks")}</p>
         )}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {user.books.map((b) => (
@@ -102,7 +102,7 @@ export default async function Page({
               <p className="font-serif leading-snug">{b.title}</p>
               <p className="text-sm text-gray-600">{b.author}</p>
               <span className="badge border border-gray-200 bg-white text-gray-700">
-                {b.condition}
+                {condLabel(t, b.condition)}
               </span>
             </Link>
           ))}
@@ -111,7 +111,7 @@ export default async function Page({
 
       {user.wishes.length > 0 && (
         <section className="space-y-4">
-          <h2 className="font-serif text-2xl">Looking for</h2>
+          <h2 className="font-serif text-2xl">{t("user.lookingFor")}</h2>
           <ul className="card space-y-1.5">
             {user.wishes.map((w) => (
               <li key={w.id}>
@@ -129,9 +129,11 @@ export default async function Page({
       )}
 
       <section className="space-y-4">
-        <h2 className="font-serif text-2xl">Reviews</h2>
+        <h2 className="font-serif text-2xl">{t("user.reviews")}</h2>
         {user.ratingsReceived.length === 0 && (
-          <p className="card text-center text-gray-600">No reviews yet.</p>
+          <p className="card text-center text-gray-600">
+            {t("user.noReviews")}
+          </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           {user.ratingsReceived.map((r) => (
@@ -142,7 +144,7 @@ export default async function Page({
                   {"☆".repeat(5 - r.score)}
                 </span>{" "}
                 <span className="text-sm text-gray-600">
-                  from {r.rater.name}
+                  {t("user.reviewFrom", { name: r.rater.name })}
                 </span>
               </p>
               {r.comment && <p className="text-gray-700">“{r.comment}”</p>}

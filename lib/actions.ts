@@ -146,11 +146,10 @@ export async function saveBook(
   let photo: { data: Uint8Array<ArrayBuffer>; mime: string } | null = null;
   const file = f.get("photo");
   if (file instanceof File && file.size > 0) {
-    if (file.size > 1_000_000)
-      return { error: "Photo is too large (max 1 MB)" };
+    if (file.size > 1_000_000) return { error: "photo_large" };
     const bytes = new Uint8Array(await file.arrayBuffer());
     const mime = imageMime(bytes);
-    if (!mime) return { error: "Photo must be a JPEG, PNG or WebP image" };
+    if (!mime) return { error: "photo_type" };
     photo = { data: bytes, mime };
   }
 
@@ -163,7 +162,7 @@ export async function saveBook(
     if (!r.count) return;
   } else {
     if ((await db.book.count({ where: { ownerId } })) >= MAX_BOOKS)
-      return { error: `You can list up to ${MAX_BOOKS} books.` };
+      return { error: "limit_books" };
     bookId = (await db.book.create({ data: { ...book, ownerId } })).id;
   }
   if (photo) {

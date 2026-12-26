@@ -1,6 +1,13 @@
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
-import { COUNTRY_LOCALE, DEFAULT_LOCALE, LOCALE_COOKIE, fromAcceptLanguage, isLocale, type Locale } from "./config";
+import {
+  COUNTRY_LOCALE,
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE,
+  fromAcceptLanguage,
+  isLocale,
+  type Locale,
+} from "./config";
 import { dictionaries } from "./messages";
 import { makeT } from "./translate";
 
@@ -12,7 +19,11 @@ export const getLocale = cache(async (): Promise<Locale> => {
   const h = await headers();
   const fromBrowser = fromAcceptLanguage(h.get("accept-language"));
   if (fromBrowser) return fromBrowser;
-  const country = (h.get("x-vercel-ip-country") ?? h.get("cf-ipcountry") ?? "").toUpperCase();
+  const country = (
+    h.get("x-vercel-ip-country") ??
+    h.get("cf-ipcountry") ??
+    ""
+  ).toUpperCase();
   return COUNTRY_LOCALE[country] ?? DEFAULT_LOCALE;
 });
 

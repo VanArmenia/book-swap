@@ -1,7 +1,14 @@
 "use client";
 import { useRef, useState } from "react";
 import { saveBook } from "@/lib/actions";
-import { GENRES, LANGUAGES } from "@/lib/book-meta";
+import { CONDITIONS, GENRES, LANGUAGES } from "@/lib/book-meta";
+import { useI18n } from "@/components/i18n-provider";
+import {
+  bookLanguage,
+  condition as condLabel,
+  genre as genreLabel,
+} from "@/lib/i18n/labels";
+import type { MessageKey } from "@/lib/i18n/types";
 
 type Hit = {
   id: string;
@@ -23,6 +30,18 @@ type Book = {
   edition?: string | null;
 };
 
+const ERR = {
+  "c.err.signin": 1,
+  "c.err.isbn_invalid": 1,
+  "c.err.not_found": 1,
+  "c.err.lookup_failed": 1,
+  "c.err.min_chars": 1,
+  "c.err.search_failed": 1,
+  "c.err.photo_large": 1,
+  "c.err.photo_type": 1,
+  "c.err.limit_books": 1,
+} as Record<string, number>;
+
 async function shrink(file: File): Promise<File> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
@@ -37,6 +56,14 @@ async function shrink(file: File): Promise<File> {
 }
 
 export default function BookForm({ book }: { book?: Book }) {
+  const { t, locale } = useI18n();
+  // Server and API errors arrive as short codes
+  const err = (code?: string) =>
+    t(
+      (code && `c.err.${code}` in ERR
+        ? `c.err.${code}`
+        : "c.err.generic") as MessageKey,
+    );
   const [title, setTitle] = useState(book?.title ?? "");
   const [author, setAuthor] = useState(book?.author ?? "");
   const [isbn, setIsbn] = useState(book?.isbn ?? "");
@@ -47,28 +74,28 @@ export default function BookForm({ book }: { book?: Book }) {
   const photo = useRef<HTMLInputElement>(null);
 
   async function lookup() {
-    setMsg("Looking up…");
+    setMsg(t("c.bookForm.lookingUp"));
     const r = await fetch(`/api/isbn?isbn=${encodeURIComponent(isbn)}`);
     const j = await r.json();
-    if (!r.ok) return setMsg(j.error ?? "Lookup failed");
+    if (!r.ok) return setMsg(err(j.error));
     setTitle(j.title);
     setAuthor(j.author);
     setCoverUrl(j.coverUrl);
-    setMsg("Found it. Check the details below.");
+    setMsg(t("c.bookForm.found"));
   }
 
   async function search() {
-    if (q.trim().length < 3) return setMsg("Type at least 3 characters");
-    setMsg("Searching…");
+    if (q.trim().length < 3) return setMsg(err("min_chars"));
+    setMsg(t("c.bookForm.searching"));
     setHits([]);
     try {
       const r = await fetch(`/api/book-search?q=${encodeURIComponent(q)}`);
       const j = await r.json();
-      if (!r.ok) return setMsg(j.error ?? "Search failed");
+      if (!r.ok) return setMsg(err(j.error));
       setHits(j.results);
-      setMsg(j.results.length ? "" : "No matches. Enter the details by hand.");
+      setMsg(j.results.length ? "" : t("c.bookForm.noMatches"));
     } catch {
-      setMsg("Search failed, enter details by hand");
+      setMsg(err("search_failed"));
     }
   }
 
@@ -78,7 +105,7 @@ export default function BookForm({ book }: { book?: Book }) {
     setIsbn(h.isbn);
     setCoverUrl(h.coverUrl);
     setHits([]);
-    setMsg("Selected. Check the details below.");
+    setMsg(t("c.bookForm.selected"));
   }
 
   async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -90,7 +117,7 @@ export default function BookForm({ book }: { book?: Book }) {
       dt.items.add(small);
       e.target.files = dt.files;
     } catch {
-      setMsg("Could not read that image");
+      setMsg(t("c.bookForm.imageUnreadable"));
       e.target.value = "";
     }
   }
@@ -101,7 +128,7 @@ export default function BookForm({ book }: { book?: Book }) {
       action={async (fd) => {
         const r = await saveBook(fd);
         if (r?.error) {
-          setMsg(r.error);
+          setMsg(err(r.error));
           return;
         }
         if (!book) {
@@ -117,10 +144,10 @@ export default function BookForm({ book }: { book?: Book }) {
       <input type="hidden" name="id" value={book?.id ?? ""} />
       <input type="hidden" name="coverUrl" value={coverUrl} />
       <label className="field">
-        Find your book
+        {t("c.bookForm.find")}
         <div className="flex gap-2 font-normal">
           <input
-            placeholder="Search by title or author"
+            placeholder={t("c.bookForm.searchPlaceholder")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
@@ -136,7 +163,7 @@ export default function BookForm({ book }: { book?: Book }) {
             onClick={search}
             className="btn-outline shrink-0"
           >
-            Search
+            {t("c.bookForm.search")}
           </button>
         </div>
       </label>
@@ -172,11 +199,11 @@ export default function BookForm({ book }: { book?: Book }) {
         </ul>
       )}
       <label className="field">
-        Or look up by ISBN
+        {t("c.bookForm.orIsbn")}
         <div className="flex gap-2 font-normal">
           <input
             name="isbn"
-            placeholder="ISBN (optional)"
+            placeholder={t("c.bookForm.isbnPlaceholder")}
             value={isbn}
             onChange={(e) => setIsbn(e.target.value)}
             className="min-w-0 flex-1"
@@ -187,7 +214,7 @@ export default function BookForm({ book }: { book?: Book }) {
             disabled={!isbn.trim()}
             className="btn-outline shrink-0"
           >
-            Look up
+            {t("c.bookForm.lookup")}
           </button>
         </div>
       </label>
@@ -199,12 +226,12 @@ export default function BookForm({ book }: { book?: Book }) {
       {coverUrl && (
         <img
           src={coverUrl}
-          alt="Cover"
+          alt={t("c.bookForm.cover")}
           className="h-32 w-auto self-start rounded-md shadow-sm"
         />
       )}
       <label className="field">
-        Title
+        {t("c.bookForm.title")}
         <input
           name="title"
           value={title}
@@ -213,7 +240,7 @@ export default function BookForm({ book }: { book?: Book }) {
         />
       </label>
       <label className="field">
-        Author
+        {t("c.bookForm.author")}
         <input
           name="author"
           value={author}
@@ -222,47 +249,54 @@ export default function BookForm({ book }: { book?: Book }) {
         />
       </label>
       <label className="field">
-        Condition
+        {t("c.bookForm.condition")}
         <select name="condition" defaultValue={book?.condition ?? "Good"}>
-          <option>New</option>
-          <option>Good</option>
-          <option>Worn</option>
+          {CONDITIONS.map((c) => (
+            <option key={c} value={c}>
+              {condLabel(t, c)}
+            </option>
+          ))}
         </select>
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="field">
-          Language
+          {t("c.bookForm.language")}
           <select
             name="language"
             defaultValue={book ? (book.language ?? "") : "English"}
           >
-            <option value="">Not specified</option>
+            <option value="">{t("c.bookForm.notSpecified")}</option>
             {LANGUAGES.map((l) => (
-              <option key={l}>{l}</option>
+              <option key={l} value={l}>
+                {bookLanguage(l, locale, t)}
+              </option>
             ))}
           </select>
         </label>
         <label className="field">
-          Genre
+          {t("c.bookForm.genre")}
           <select name="genre" defaultValue={book?.genre ?? ""}>
-            <option value="">Not specified</option>
+            <option value="">{t("c.bookForm.notSpecified")}</option>
             {GENRES.map((g) => (
-              <option key={g}>{g}</option>
+              <option key={g} value={g}>
+                {genreLabel(t, g)}
+              </option>
             ))}
           </select>
         </label>
       </div>
       <label className="field">
-        Edition <span className="muted">(optional)</span>
+        {t("c.bookForm.edition")}{" "}
+        <span className="muted">{t("c.bookForm.optional")}</span>
         <input
           name="edition"
           maxLength={100}
           defaultValue={book?.edition ?? ""}
-          placeholder="e.g. Paperback, 2nd edition, 2015"
+          placeholder={t("c.bookForm.editionPlaceholder")}
         />
       </label>
       <label className="field">
-        Photo of your copy (optional)
+        {t("c.bookForm.photo")}
         <input
           ref={photo}
           name="photo"
@@ -272,7 +306,7 @@ export default function BookForm({ book }: { book?: Book }) {
           className="border-0 bg-transparent px-0 font-normal file:mr-3 file:rounded-md file:border-0 file:bg-gray-200 file:px-3 file:py-1.5 file:text-sm file:text-gray-900 hover:file:bg-gray-300"
         />
       </label>
-      <button>{book ? "Save changes" : "Add book"}</button>
+      <button>{book ? t("c.bookForm.save") : t("c.bookForm.add")}</button>
     </form>
   );
 }

@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { getUser } from "@/lib/session";
 import { bookImage } from "@/lib/ratings";
 import Notice from "@/components/notice";
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
 
 const green =
   "inline-flex items-center gap-2 rounded-md bg-emerald-700 px-6 py-3 font-medium text-white hover:bg-emerald-800";
@@ -77,6 +79,7 @@ export default async function Home({
 }) {
   const { notice } = await searchParams;
   const [books, user] = await Promise.all([latestBooks(), getUser()]);
+  const { t } = await getT();
 
   return (
     <div className="space-y-20 pb-10">
@@ -84,30 +87,29 @@ export default async function Home({
       {/* Hero */}
       <section className="text-center space-y-6 pt-6">
         <h1 className="font-serif text-4xl sm:text-5xl leading-tight">
-          Swap the books you&apos;ve read
-          <br className="hidden sm:block" /> for the ones you want
+          {t("home.title1")}
+          <br className="hidden sm:block" /> {t("home.title2")}
         </h1>
         <p className="mx-auto max-w-xl text-lg text-gray-700">
-          List the books on your shelf, find readers nearby and trade. No money,
-          no waiting, and every finished book gets a second life.
+          {t("home.subtitle")}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           {user ? (
             <>
               <Link href="/books" className={green}>
-                Browse books →
+                {t("home.browse")}
               </Link>
               <Link href="/my-books" className={outline}>
-                My books
+                {t("nav.myBooks")}
               </Link>
             </>
           ) : (
             <>
               <Link href="/register" className={green}>
-                Join for free →
+                {t("home.join")}
               </Link>
               <Link href="/books" className={outline}>
-                Browse books
+                {t("home.browseShort")}
               </Link>
             </>
           )}
@@ -115,7 +117,7 @@ export default async function Home({
       </section>
 
       {/* Fresh on the shelves: real listings, or sample tiles when there are none yet */}
-      <section aria-label="Recently listed books" className="space-y-4">
+      <section aria-label={t("home.recentLabel")} className="space-y-4">
         <div className="flex flex-wrap justify-center items-start gap-x-3 gap-y-2 px-2 min-h-56">
           {(books.length ? books : []).map((b, i) => {
             const img = bookImage(b);
@@ -144,92 +146,78 @@ export default async function Home({
           })}
           {books.length === 0 &&
             [
-              "Your first book",
-              "Your second",
-              "A friend's book",
-              "A hidden gem",
-              "Your next read",
-            ].map((t, i) => (
+              t("home.sample1"),
+              t("home.sample2"),
+              t("home.sample3"),
+              t("home.sample4"),
+              t("home.sample5"),
+            ].map((label, i) => (
               <span
-                key={t}
+                key={i}
                 className={`${tilt[i]} ${lift[i]} ${tints[i]} flex h-36 w-24 items-center rounded p-2 text-center font-serif text-sm shadow-md sm:h-40 sm:w-28`}
               >
-                {t}
+                {label}
               </span>
             ))}
         </div>
         <p className="text-center text-sm text-gray-500">
-          {books.length
-            ? "Fresh on the shelves. Click a cover to browse."
-            : "Be the first to list a book."}
+          {books.length ? t("home.fresh") : t("home.beFirst")}
         </p>
       </section>
 
       {/* Feature cards */}
       <section className="space-y-8">
         <h2 className="font-serif text-3xl text-center leading-tight">
-          Everything you need to trade books with other readers
+          {t("home.featuresTitle")}
         </h2>
         <div className="grid gap-4 md:grid-cols-3">
-          <Card title="List your books in seconds" className="md:col-span-2">
+          <Card title={t("home.list.title")} className="md:col-span-2">
             <Bullets
               items={[
-                "Search by title or author",
-                "Or type in an ISBN",
-                "Add a photo of your own copy",
-                "Say if it's new, good or worn",
+                t("home.list.i1"),
+                t("home.list.i2"),
+                t("home.list.i3"),
+                t("home.list.i4"),
               ]}
             />
           </Card>
-          <Card title="Find your next read">
+          <Card title={t("home.find.title")}>
             <div className="rounded-xl bg-white p-3 shadow-sm text-sm space-y-1">
-              <p className="font-semibold">Search</p>
-              <p className="text-gray-500">title, author or city…</p>
+              <p className="font-semibold">{t("home.find.search")}</p>
+              <p className="text-gray-500">{t("home.find.hint")}</p>
             </div>
-            <p className="text-gray-700">
-              Browse what readers near you are giving away.
-            </p>
+            <p className="text-gray-700">{t("home.find.text")}</p>
           </Card>
 
-          <Card title="Offer a swap">
+          <Card title={t("home.offer.title")}>
             <div className="rounded-xl bg-white p-3 shadow-sm text-sm space-y-2">
-              <p>
-                Your <b>book</b> for their <b>book</b>
-              </p>
+              <p>{rich(t("home.offer.mock"), { b: (c) => <b>{c}</b> })}</p>
               <p className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs">
-                pending
+                {t("home.offer.pending")}
               </p>
             </div>
-            <p className="text-gray-700">
-              Pick one of your books to offer. The owner accepts or declines.
-            </p>
+            <p className="text-gray-700">{t("home.offer.text")}</p>
           </Card>
-          <Card title="Chat to arrange the handover">
+          <Card title={t("home.chat.title")}>
             <div className="rounded-xl bg-white p-3 shadow-sm text-sm space-y-1">
               <p>
-                <b>Sam</b> Saturday at the café?
+                <b>{t("home.chat.sam")}</b> {t("home.chat.m1")}
               </p>
               <p>
-                <b>You</b> Perfect, see you there.
+                <b>{t("home.chat.you")}</b> {t("home.chat.m2")}
               </p>
             </div>
           </Card>
-          <Card title="Rate your swap partner">
+          <Card title={t("home.rate.title")}>
             <div className="rounded-xl bg-white p-3 shadow-sm text-sm space-y-1">
               <p className="text-amber-500 text-lg">★★★★★</p>
-              <p className="text-gray-500">
-                &quot;Book arrived as described.&quot;
-              </p>
+              <p className="text-gray-500">“{t("home.rate.quote")}”</p>
             </div>
           </Card>
 
-          <Card title="Stay in the loop" className="md:col-span-3">
+          <Card title={t("home.loop.title")} className="md:col-span-3">
             <Bullets
-              items={[
-                "An email when someone asks for your book",
-                "An email when your request is accepted or declined",
-                "A heads-up when a swap is complete so you can rate it",
-              ]}
+              items={[t("home.loop.i1"), t("home.loop.i2"), t("home.loop.i3")]}
             />
           </Card>
         </div>
@@ -237,9 +225,9 @@ export default async function Home({
 
       {/* Closing call to action */}
       <section className="rounded-2xl bg-gray-50 px-6 py-14 text-center space-y-6">
-        <h2 className="font-serif text-3xl">Ready to clear your shelf?</h2>
+        <h2 className="font-serif text-3xl">{t("home.cta.title")}</h2>
         <Link href={user ? "/my-books" : "/register"} className={green}>
-          {user ? "Add a book →" : "Sign up now →"}
+          {user ? t("home.cta.add") : t("home.cta.signup")}
         </Link>
       </section>
     </div>

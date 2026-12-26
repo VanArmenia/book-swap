@@ -5,6 +5,12 @@ import { db } from "@/lib/db";
 import { getUser } from "@/lib/session";
 import { isBlockedBetween } from "@/lib/blocks";
 import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
+import {
+  bookLanguage,
+  condition as condLabel,
+  genre as genreLabel,
+} from "@/lib/i18n/labels";
 import {
   bookImage,
   memberSince,
@@ -32,17 +38,26 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const book = await load((await params).id);
-  if (!book) return { title: "Book not found" };
+  const { t, locale } = await getT();
+  if (!book) return { title: t("book.notFound") };
   const available = book.status === "AVAILABLE";
-  const description = `${book.title} by ${book.author}. ${book.condition} copy${book.language ? ` in ${book.language}` : ""}, offered for a swap in ${book.owner.city}.`;
+  const base = {
+    title: book.title,
+    author: book.author,
+    condition: condLabel(t, book.condition),
+    city: book.owner.city,
+  };
+  const description = book.language
+    ? t("book.metaDescriptionLang", {
+        ...base,
+        language: bookLanguage(book.language, locale, t),
+      })
+    : t("book.metaDescription", base);
+  const title = t("book.titleBy", { title: book.title, author: book.author });
   return {
-    title: `${book.title} by ${book.author}`,
+    title,
     description,
-    openGraph: {
-      title: `${book.title} by ${book.author}`,
-      description,
-      type: "article",
-    },
+    openGraph: { title, description, type: "article" },
     robots: available ? undefined : { index: false },
   };
 }
@@ -88,7 +103,7 @@ export default async function Page({
     <>
       <p className="text-sm">
         <Link href="/books" className="text-gray-600 underline">
-          ← All books
+          {t("book.back")}
         </Link>
       </p>
       <article className="card space-y-5">
@@ -104,15 +119,25 @@ export default async function Page({
               <p className="text-lg text-gray-600">{book.author}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className={chip}>{book.condition}</span>
-              {book.language && <span className={chip}>{book.language}</span>}
-              {book.genre && <span className={chip}>{book.genre}</span>}
+              <span className={chip}>{condLabel(t, book.condition)}</span>
+              {book.language && (
+                <span className={chip}>
+                  {bookLanguage(book.language, locale, t)}
+                </span>
+              )}
+              {book.genre && (
+                <span className={chip}>{genreLabel(t, book.genre)}</span>
+              )}
             </div>
             {book.edition && (
-              <p className="text-sm text-gray-600">Edition: {book.edition}</p>
+              <p className="text-sm text-gray-600">
+                {t("book.edition", { edition: book.edition })}
+              </p>
             )}
             {book.isbn && (
-              <p className="text-sm text-gray-500">ISBN {book.isbn}</p>
+              <p className="text-sm text-gray-500">
+                {t("book.isbn", { isbn: book.isbn })}
+              </p>
             )}
             <div className="space-y-0.5 border-t border-gray-200 pt-3 text-sm">
               <p>
@@ -126,8 +151,10 @@ export default async function Page({
               </p>
               <p className="text-gray-500">
                 {stars(rating.get(book.ownerId), t)} ·{" "}
-                {swapsText(t, swaps.get(book.ownerId))} · Member since{" "}
-                {memberSince(book.owner.createdAt, locale)}
+                {swapsText(t, swaps.get(book.ownerId))} ·{" "}
+                {t("book.memberSince", {
+                  date: memberSince(book.owner.createdAt, locale),
+                })}
               </p>
             </div>
           </div>
@@ -136,35 +163,40 @@ export default async function Page({
         <div className="space-y-3 border-t border-gray-200 pt-4">
           {!available && (
             <p className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              This book is{" "}
               {book.status === "RESERVED"
-                ? "reserved for a swap"
-                : "no longer available"}
-              .
+                ? t("book.reserved")
+                : t("book.unavailable")}
             </p>
           )}
           {available && me === book.ownerId && (
             <p className="text-sm text-gray-600">
-              This is your book.{" "}
-              <Link href="/my-books" className="underline">
-                Edit it on your shelf
-              </Link>
-              .
+              {rich(t("book.yours"), {
+                a: (c) => (
+                  <Link href="/my-books" className="underline">
+                    {c}
+                  </Link>
+                ),
+              })}
             </p>
           )}
           {available && me !== book.ownerId && (
             <OfferForm bookId={book.id} signedIn={Boolean(me)} mine={mine} />
           )}
           <ShareButton
-            title={`${book.title} by ${book.author}`}
-            text={`${book.title} is up for a swap on BookSwap`}
+            title={t("book.titleBy", {
+              title: book.title,
+              author: book.author,
+            })}
+            text={t("book.shareText", { title: book.title })}
           />
         </div>
       </article>
 
       {more.length > 0 && (
         <section className="space-y-4">
-          <h2 className="font-serif text-2xl">More from {book.owner.name}</h2>
+          <h2 className="font-serif text-2xl">
+            {t("book.moreFrom", { name: book.owner.name })}
+          </h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {more.map((b) => (
               <Link
