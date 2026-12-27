@@ -377,4 +377,22 @@ export const ja: Dictionary = {
   "auth.err.check_details": "入力内容をご確認のうえ、もう一度お試しください。",
   "auth.err.signup_failed": "登録に失敗しました",
   "auth.err.signin_failed": "ログインに失敗しました",
+
+  // Emails about swaps (sent in the recipient's language). <b> marks bold text; keep the tags.
+  "mail.greeting": "{name}さん、こんにちは。",
+  "mail.openSwaps": "交換の一覧を開く",
+  "mail.requested.subject": "BookSwapに新しい交換リクエストが届きました",
+  "mail.requested.body": "{name}さんが、<b>{offered}</b>とあなたの<b>{wanted}</b>の交換を希望しています。",
+  "mail.accepted.subject": "交換リクエストが承認されました",
+  "mail.accepted.body": "{name}さんが、<b>{wanted}</b>と<b>{offered}</b>の交換のご提案を承認しました。交換ページを開き、チャットで受け渡しの打ち合わせをしてください。",
+  "mail.declined.subject": "交換リクエストが辞退されました",
+  "mail.declined.body": "{name}さんが、<b>{wanted}</b>と<b>{offered}</b>の交換のご提案を辞退しました。",
+  "mail.cancelled.subject": "交換がキャンセルされました",
+  "mail.cancelled.body": "{name}さんが、<b>{offered}</b>と<b>{wanted}</b>の交換をキャンセルしました。",
+  "mail.confirmed.subject": "交換の確認をお願いします",
+  "mail.confirmed.body": "{name}さんが、<b>{offered}</b>と<b>{wanted}</b>の交換で本を受け取ったことを確認しました。お手元にも届きましたら、確認をお願いします。",
+  "mail.completed.subject": "交換が完了しました",
+  "mail.completed.body": "<b>{offered}</b>と<b>{wanted}</b>の交換が完了しました。{name}さんを評価できるようになりました。",
+  "mail.closed.subject": "交換がキャンセルされました",
+  "mail.closed.body": "相手の方がBookSwapのアカウントを閉鎖したため、<b>{offered}</b>と<b>{wanted}</b>の交換はキャンセルされました。あなたの本は、再び交換できる状態になっています。",
 };

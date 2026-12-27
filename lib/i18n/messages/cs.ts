@@ -391,4 +391,22 @@ export const cs: Dictionary = {
   "auth.err.check_details": "Zkontroluj prosím své údaje a zkus to znovu.",
   "auth.err.signup_failed": "Registrace se nezdařila",
   "auth.err.signin_failed": "Přihlášení se nezdařilo",
+
+  // Emails about swaps (sent in the recipient's language). <b> marks bold text; keep the tags.
+  "mail.greeting": "Ahoj {name},",
+  "mail.openSwaps": "Otevřít tvé výměny",
+  "mail.requested.subject": "Nová žádost o výměnu na BookSwap",
+  "mail.requested.body": "{name} by si chtěl/a vyměnit <b>{offered}</b> za tvou knihu <b>{wanted}</b>.",
+  "mail.accepted.subject": "Tvoje žádost o výměnu byla přijata",
+  "mail.accepted.body": "{name} přijal/a tvou nabídku: <b>{offered}</b> za <b>{wanted}</b>. Otevři výměnu a v chatu se domluvte na předání.",
+  "mail.declined.subject": "Tvoje žádost o výměnu byla zamítnuta",
+  "mail.declined.body": "{name} zamítl/a tvou nabídku: <b>{offered}</b> za <b>{wanted}</b>.",
+  "mail.cancelled.subject": "Výměna byla zrušena",
+  "mail.cancelled.body": "{name} zrušil/a výměnu <b>{offered}</b> za <b>{wanted}</b>.",
+  "mail.confirmed.subject": "Potvrď prosím svou výměnu",
+  "mail.confirmed.body": "{name} potvrdil/a, že při výměně <b>{offered}</b> za <b>{wanted}</b> dostal/a svou knihu. Potvrď prosím také ty, jakmile dostaneš tu svou.",
+  "mail.completed.subject": "Tvoje výměna je dokončena",
+  "mail.completed.body": "Tvoje výměna <b>{offered}</b> za <b>{wanted}</b> je dokončena. Teď můžeš ohodnotit uživatele {name}.",
+  "mail.closed.subject": "Výměna byla zrušena",
+  "mail.closed.body": "Druhá osoba zrušila svůj účet na BookSwap, a proto byla výměna <b>{offered}</b> za <b>{wanted}</b> zrušena. Tvoje kniha je opět k dispozici pro výměnu.",
 };

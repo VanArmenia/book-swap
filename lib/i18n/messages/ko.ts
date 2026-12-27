@@ -377,4 +377,22 @@ export const ko: Dictionary = {
   "auth.err.check_details": "입력한 정보를 확인하고 다시 시도해 주세요.",
   "auth.err.signup_failed": "가입에 실패했어요",
   "auth.err.signin_failed": "로그인에 실패했어요",
+
+  // Emails about swaps (sent in the recipient's language). <b> marks bold text; keep the tags.
+  "mail.greeting": "안녕하세요, {name}님,",
+  "mail.openSwaps": "교환 내역 열기",
+  "mail.requested.subject": "BookSwap에 새로운 교환 요청이 왔어요",
+  "mail.requested.body": "{name}님이 <b>{offered}</b>와(과) 회원님의 <b>{wanted}</b>을(를) 교환하고 싶어 해요.",
+  "mail.accepted.subject": "교환 요청이 수락되었어요",
+  "mail.accepted.body": "{name}님이 <b>{wanted}</b>에 대한 <b>{offered}</b> 교환 제안을 수락했어요. 교환 화면을 열어 채팅에서 책 전달 방법을 정해 보세요.",
+  "mail.declined.subject": "교환 요청이 거절되었어요",
+  "mail.declined.body": "{name}님이 <b>{wanted}</b>에 대한 <b>{offered}</b> 교환 제안을 거절했어요.",
+  "mail.cancelled.subject": "교환이 취소되었어요",
+  "mail.cancelled.body": "{name}님이 <b>{offered}</b>와(과) <b>{wanted}</b>의 교환을 취소했어요.",
+  "mail.confirmed.subject": "교환을 확인해 주세요",
+  "mail.confirmed.body": "{name}님이 <b>{offered}</b>와(과) <b>{wanted}</b>의 교환에서 책을 받았다고 확인했어요. 회원님도 책을 받으면 확인해 주세요.",
+  "mail.completed.subject": "교환이 완료되었어요",
+  "mail.completed.body": "<b>{offered}</b>와(과) <b>{wanted}</b>의 교환이 완료되었어요. 이제 {name}님을 평가할 수 있어요.",
+  "mail.closed.subject": "교환이 취소되었어요",
+  "mail.closed.body": "상대방이 BookSwap 계정을 탈퇴해서 <b>{offered}</b>와(과) <b>{wanted}</b>의 교환이 취소되었어요. 회원님의 책은 다시 교환할 수 있어요.",
 };

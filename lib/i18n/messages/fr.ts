@@ -382,4 +382,22 @@ export const fr: Dictionary = {
   "auth.err.check_details": "Veuillez vérifier vos informations et réessayer.",
   "auth.err.signup_failed": "L’inscription a échoué",
   "auth.err.signin_failed": "La connexion a échoué",
+
+  // Emails about swaps (sent in the recipient's language). <b> marks bold text; keep the tags.
+  "mail.greeting": "Bonjour {name},",
+  "mail.openSwaps": "Voir vos échanges",
+  "mail.requested.subject": "Nouvelle demande d’échange sur BookSwap",
+  "mail.requested.body": "{name} souhaiterait échanger <b>{offered}</b> contre votre <b>{wanted}</b>.",
+  "mail.accepted.subject": "Votre demande d’échange a été acceptée",
+  "mail.accepted.body": "{name} a accepté votre proposition d’échanger <b>{offered}</b> contre <b>{wanted}</b>. Ouvrez l’échange pour organiser la remise du livre dans la discussion.",
+  "mail.declined.subject": "Votre demande d’échange a été refusée",
+  "mail.declined.body": "{name} a refusé votre proposition d’échanger <b>{offered}</b> contre <b>{wanted}</b>.",
+  "mail.cancelled.subject": "Un échange a été annulé",
+  "mail.cancelled.body": "{name} a annulé l’échange de <b>{offered}</b> contre <b>{wanted}</b>.",
+  "mail.confirmed.subject": "Merci de confirmer votre échange",
+  "mail.confirmed.body": "{name} a confirmé avoir reçu son livre dans le cadre de l’échange de <b>{offered}</b> contre <b>{wanted}</b>. Merci de confirmer à votre tour dès que vous aurez reçu le vôtre.",
+  "mail.completed.subject": "Votre échange est terminé",
+  "mail.completed.body": "Votre échange de <b>{offered}</b> contre <b>{wanted}</b> est terminé. Vous pouvez désormais noter {name}.",
+  "mail.closed.subject": "Un échange a été annulé",
+  "mail.closed.body": "L’autre personne a fermé son compte BookSwap ; l’échange de <b>{offered}</b> contre <b>{wanted}</b> a donc été annulé. Votre livre est de nouveau disponible pour des échanges.",
 };

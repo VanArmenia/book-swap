@@ -386,4 +386,22 @@ export const en = {
   "auth.err.check_details": "Please check your details and try again.",
   "auth.err.signup_failed": "Sign up failed",
   "auth.err.signin_failed": "Sign in failed",
+
+  // Emails about swaps (sent in the recipient's language). <b> marks bold text; keep the tags.
+  "mail.greeting": "Hi {name},",
+  "mail.openSwaps": "Open your swaps",
+  "mail.requested.subject": "New swap request on BookSwap",
+  "mail.requested.body": "{name} would like to swap <b>{offered}</b> for your <b>{wanted}</b>.",
+  "mail.accepted.subject": "Your swap request was accepted",
+  "mail.accepted.body": "{name} accepted your offer of <b>{offered}</b> for <b>{wanted}</b>. Open the swap to arrange the handover in the chat.",
+  "mail.declined.subject": "Your swap request was declined",
+  "mail.declined.body": "{name} declined your offer of <b>{offered}</b> for <b>{wanted}</b>.",
+  "mail.cancelled.subject": "A swap was cancelled",
+  "mail.cancelled.body": "{name} cancelled the swap of <b>{offered}</b> for <b>{wanted}</b>.",
+  "mail.confirmed.subject": "Please confirm your swap",
+  "mail.confirmed.body": "{name} confirmed they received their book in the swap of <b>{offered}</b> for <b>{wanted}</b>. Please confirm once you have received yours.",
+  "mail.completed.subject": "Your swap is complete",
+  "mail.completed.body": "Your swap of <b>{offered}</b> for <b>{wanted}</b> is complete. You can now rate {name}.",
+  "mail.closed.subject": "A swap was cancelled",
+  "mail.closed.body": "The other person closed their BookSwap account, so the swap of <b>{offered}</b> for <b>{wanted}</b> was cancelled. Your book is available for swaps again.",
 };

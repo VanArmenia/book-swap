@@ -24,6 +24,7 @@ model Profile {
   email    String
   city     String
   bio      String?
+  locale   String?
   deletedAt DateTime?
   suspendedAt DateTime?
   createdAt   DateTime @default(now())
@@ -70,6 +71,7 @@ model SwapRequest {
   ratings     Rating[]
   createdAt   DateTime   @default(now())
   acceptedAt         DateTime?
+  completedAt        DateTime?
   ownerConfirmed     Boolean @default(false)
   requesterConfirmed Boolean @default(false)
 }

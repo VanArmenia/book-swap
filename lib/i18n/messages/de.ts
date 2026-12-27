@@ -381,4 +381,22 @@ export const de: Dictionary = {
   "auth.err.check_details": "Bitte überprüfe deine Angaben und versuche es noch einmal.",
   "auth.err.signup_failed": "Registrierung fehlgeschlagen",
   "auth.err.signin_failed": "Anmeldung fehlgeschlagen",
+
+  // Emails about swaps (sent in the recipient's language). <b> marks bold text; keep the tags.
+  "mail.greeting": "Hallo {name},",
+  "mail.openSwaps": "Deine Tauschaktionen öffnen",
+  "mail.requested.subject": "Neue Tauschanfrage auf BookSwap",
+  "mail.requested.body": "{name} möchte <b>{offered}</b> gegen dein Buch <b>{wanted}</b> tauschen.",
+  "mail.accepted.subject": "Deine Tauschanfrage wurde angenommen",
+  "mail.accepted.body": "{name} hat dein Angebot, <b>{offered}</b> gegen <b>{wanted}</b> zu tauschen, angenommen. Öffne den Tausch, um die Übergabe im Chat zu vereinbaren.",
+  "mail.declined.subject": "Deine Tauschanfrage wurde abgelehnt",
+  "mail.declined.body": "{name} hat dein Angebot, <b>{offered}</b> gegen <b>{wanted}</b> zu tauschen, abgelehnt.",
+  "mail.cancelled.subject": "Ein Tausch wurde abgebrochen",
+  "mail.cancelled.body": "{name} hat den Tausch von <b>{offered}</b> gegen <b>{wanted}</b> abgebrochen.",
+  "mail.confirmed.subject": "Bitte bestätige deinen Tausch",
+  "mail.confirmed.body": "{name} hat bestätigt, das Buch im Tausch von <b>{offered}</b> gegen <b>{wanted}</b> erhalten zu haben. Bitte bestätige ebenfalls, sobald du dein Buch bekommen hast.",
+  "mail.completed.subject": "Dein Tausch ist abgeschlossen",
+  "mail.completed.body": "Dein Tausch von <b>{offered}</b> gegen <b>{wanted}</b> ist abgeschlossen. Du kannst {name} jetzt bewerten.",
+  "mail.closed.subject": "Ein Tausch wurde abgebrochen",
+  "mail.closed.body": "Die andere Person hat ihr BookSwap-Konto geschlossen, deshalb wurde der Tausch von <b>{offered}</b> gegen <b>{wanted}</b> abgebrochen. Dein Buch steht wieder für Tausche zur Verfügung.",
 };

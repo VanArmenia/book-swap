@@ -381,4 +381,22 @@ export const it: Dictionary = {
   "auth.err.check_details": "Controlla i tuoi dati e riprova.",
   "auth.err.signup_failed": "Iscrizione non riuscita",
   "auth.err.signin_failed": "Accesso non riuscito",
+
+  // Emails about swaps (sent in the recipient's language). <b> marks bold text; keep the tags.
+  "mail.greeting": "Ciao {name},",
+  "mail.openSwaps": "Apri i tuoi scambi",
+  "mail.requested.subject": "Nuova richiesta di scambio su BookSwap",
+  "mail.requested.body": "{name} vorrebbe scambiare <b>{offered}</b> con il tuo <b>{wanted}</b>.",
+  "mail.accepted.subject": "La tua richiesta di scambio è stata accettata",
+  "mail.accepted.body": "{name} ha accettato la tua offerta di <b>{offered}</b> in cambio di <b>{wanted}</b>. Apri lo scambio per organizzare la consegna nella chat.",
+  "mail.declined.subject": "La tua richiesta di scambio è stata rifiutata",
+  "mail.declined.body": "{name} ha rifiutato la tua offerta di <b>{offered}</b> in cambio di <b>{wanted}</b>.",
+  "mail.cancelled.subject": "Uno scambio è stato annullato",
+  "mail.cancelled.body": "{name} ha annullato lo scambio di <b>{offered}</b> con <b>{wanted}</b>.",
+  "mail.confirmed.subject": "Conferma il tuo scambio",
+  "mail.confirmed.body": "{name} ha confermato di aver ricevuto il suo libro nello scambio di <b>{offered}</b> con <b>{wanted}</b>. Conferma anche tu quando avrai ricevuto il tuo.",
+  "mail.completed.subject": "Il tuo scambio è completato",
+  "mail.completed.body": "Il tuo scambio di <b>{offered}</b> con <b>{wanted}</b> è completato. Ora puoi valutare {name}.",
+  "mail.closed.subject": "Uno scambio è stato annullato",
+  "mail.closed.body": "L'altra persona ha chiuso il suo account BookSwap, quindi lo scambio di <b>{offered}</b> con <b>{wanted}</b> è stato annullato. Il tuo libro è di nuovo disponibile per gli scambi.",
 };
