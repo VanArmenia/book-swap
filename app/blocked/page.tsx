@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { requireUserId } from "@/lib/session";
 import { unblockUser } from "@/lib/actions";
 import Notice from "@/components/notice";
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
 
 export default async function Page({
   searchParams,
@@ -11,6 +13,7 @@ export default async function Page({
 }) {
   const { notice } = await searchParams;
   const me = await requireUserId();
+  const { t } = await getT();
   const blocks = await db.block.findMany({
     where: { blockerId: me },
     include: { blocked: { select: { id: true, name: true, city: true } } },
@@ -20,19 +23,19 @@ export default async function Page({
     <>
       <Notice code={notice} />
       <div className="space-y-2">
-        <h1 className="page-title">Blocked people</h1>
+        <h1 className="page-title">{t("blocked.title")}</h1>
         <p className="text-gray-600">
-          They can&apos;t see your books or contact you, and you won&apos;t see
-          theirs.{" "}
-          <Link href="/swaps" className="underline">
-            Back to swaps
-          </Link>
+          {rich(t("blocked.text"), {
+            a: (c) => (
+              <Link href="/swaps" className="underline">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
       </div>
       {blocks.length === 0 && (
-        <p className="card text-center text-gray-600">
-          You haven&apos;t blocked anyone.
-        </p>
+        <p className="card text-center text-gray-600">{t("blocked.none")}</p>
       )}
       <div className="space-y-3">
         {blocks.map((b) => (
@@ -46,7 +49,7 @@ export default async function Page({
             </p>
             <form action={unblockUser}>
               <input type="hidden" name="userId" value={b.blocked.id} />
-              <button className="btn-outline">Unblock</button>
+              <button className="btn-outline">{t("blocked.unblock")}</button>
             </form>
           </div>
         ))}

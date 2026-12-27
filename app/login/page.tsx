@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { login } from "@/lib/actions";
 import { getT } from "@/lib/i18n/server";
+import { authError } from "@/lib/i18n/labels";
 import { rich } from "@/lib/i18n/rich";
 
 export default async function Page({
@@ -21,7 +22,7 @@ export default async function Page({
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
         >
-          {error}
+          {authError(t, error)}
         </p>
       )}
       <form action={login} className="card form">

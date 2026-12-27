@@ -8,10 +8,19 @@ import Notice from "@/components/notice";
 import SafetyMenu from "@/components/safety-menu";
 import BookCover from "@/components/book-cover";
 import StatusBadge from "@/components/status-badge";
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
+import type { Locale } from "@/lib/i18n/config";
 
-const when = (d: Date) =>
-  d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
-const day = (d: Date) => d.toISOString().slice(0, 10);
+// Dates are shown in UTC so everyone in a swap sees the same time
+const when = (d: Date, locale: Locale) =>
+  d.toLocaleString(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }) + " UTC";
+const day = (d: Date, locale: Locale) =>
+  d.toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
 
 function Act({
   id,
@@ -41,6 +50,7 @@ export default async function Page({
 }) {
   const { notice } = await searchParams;
   const me = await requireUserId();
+  const { t, locale } = await getT();
   await releaseStaleSwaps();
   const swaps = await db.swapRequest.findMany({
     where: { OR: [{ requesterId: me }, { requested: { ownerId: me } }] },
@@ -99,17 +109,19 @@ export default async function Page({
             />
           </div>
           <div className="order-last basis-full space-y-1 sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0">
-            {owner ? (
-              <p>
-                {otherLink} offers <b>{s.offered.title}</b> for your{" "}
-                <b>{s.requested.title}</b>
-              </p>
-            ) : (
-              <p>
-                You offered <b>{s.offered.title}</b> for{" "}
-                <b>{s.requested.title}</b> (owned by {otherLink})
-              </p>
-            )}
+            <p>
+              {rich(
+                t(owner ? "swaps.offerIn" : "swaps.offerOut", {
+                  name: other.name,
+                  offered: s.offered.title,
+                  requested: s.requested.title,
+                }),
+                {
+                  u: () => otherLink,
+                  b: (c) => <b>{c}</b>,
+                },
+              )}
+            </p>
           </div>
           <span className="ml-auto sm:ml-0">
             <StatusBadge status={s.status} />
@@ -120,11 +132,11 @@ export default async function Page({
           <div className="flex gap-2">
             {owner ? (
               <>
-                <Act id={s.id} action="accept" label="Accept" />
+                <Act id={s.id} action="accept" label={t("swaps.accept")} />
                 <Act
                   id={s.id}
                   action="decline"
-                  label="Decline"
+                  label={t("swaps.decline")}
                   className="btn-outline"
                 />
               </>
@@ -132,7 +144,7 @@ export default async function Page({
               <Act
                 id={s.id}
                 action="cancel"
-                label="Cancel request"
+                label={t("swaps.cancelRequest")}
                 className="btn-outline"
               />
             )}
@@ -141,18 +153,12 @@ export default async function Page({
 
         {s.status === "ACCEPTED" && (
           <div className="space-y-3 rounded-xl bg-white p-4 text-sm">
-            <p className="text-gray-700">
-              Use the chat below to arrange the handover. Once you have your
-              book, confirm it here. The swap completes when both of you
-              confirm.
-            </p>
+            <p className="text-gray-700">{t("swaps.acceptedHelp")}</p>
             <p>
               <span
                 className={iConfirmed ? "font-medium text-emerald-700" : ""}
               >
-                {iConfirmed
-                  ? "✓ You confirmed you received your book."
-                  : "You haven't confirmed yet."}
+                {iConfirmed ? t("swaps.youConfirmed") : t("swaps.notConfirmed")}
               </span>{" "}
               <span
                 className={
@@ -162,28 +168,27 @@ export default async function Page({
                 }
               >
                 {theyConfirmed
-                  ? `✓ ${other.name} confirmed.`
-                  : `Waiting for ${other.name} to confirm.`}
+                  ? t("swaps.theyConfirmed", { name: other.name })
+                  : t("swaps.waitingFor", { name: other.name })}
               </span>
             </p>
             <p className="text-gray-500">
-              If nothing happens, this swap is cancelled automatically on{" "}
-              {day(autoCancelDate(s))} and both books become available again.
+              {t("swaps.autoCancel", { date: day(autoCancelDate(s), locale) })}
             </p>
             <div className="flex flex-wrap items-start gap-3">
               {!iConfirmed && (
-                <Act id={s.id} action="confirm" label="I received my book" />
+                <Act id={s.id} action="confirm" label={t("swaps.received")} />
               )}
               <details>
                 <summary className="cursor-pointer py-2 text-gray-600 hover:text-gray-900">
-                  Cancel swap
+                  {t("swaps.cancelSwap")}
                 </summary>
                 <div className="mt-2 flex items-center gap-2">
-                  <span>Cancel and free both books?</span>
+                  <span>{t("swaps.cancelQuestion")}</span>
                   <Act
                     id={s.id}
                     action="cancel"
-                    label="Yes, cancel"
+                    label={t("swaps.yesCancel")}
                     className="bg-red-700 hover:bg-red-800"
                   />
                 </div>
@@ -196,7 +201,7 @@ export default async function Page({
           <div className="space-y-2 rounded-xl bg-white p-4 text-sm">
             {mine ? (
               <p>
-                You rated {other.name}:{" "}
+                {t("swaps.youRated", { name: other.name })}{" "}
                 <span className="text-amber-500">
                   {"★".repeat(mine.score)}
                   {"☆".repeat(5 - mine.score)}
@@ -206,7 +211,11 @@ export default async function Page({
             ) : (
               <form action={rateSwap} className="flex flex-wrap gap-2">
                 <input type="hidden" name="swapId" value={s.id} />
-                <select name="score" defaultValue="5" aria-label="Rating">
+                <select
+                  name="score"
+                  defaultValue="5"
+                  aria-label={t("swaps.ratingLabel")}
+                >
                   {[5, 4, 3, 2, 1].map((n) => (
                     <option key={n} value={n}>
                       {n} ★
@@ -215,16 +224,18 @@ export default async function Page({
                 </select>
                 <input
                   name="comment"
-                  placeholder={`How was swapping with ${other.name}?`}
+                  placeholder={t("swaps.commentPlaceholder", {
+                    name: other.name,
+                  })}
                   maxLength={500}
                   className="min-w-0 flex-1"
                 />
-                <button>Rate</button>
+                <button>{t("swaps.rate")}</button>
               </form>
             )}
             {theirs && (
               <p>
-                {other.name} rated you:{" "}
+                {t("swaps.theyRated", { name: other.name })}{" "}
                 <span className="text-amber-500">
                   {"★".repeat(theirs.score)}
                   {"☆".repeat(5 - theirs.score)}
@@ -244,9 +255,9 @@ export default async function Page({
               >
                 <p className="text-xs text-gray-500">
                   <b className="text-gray-700">
-                    {m.senderId === me ? "You" : m.sender.name}
+                    {m.senderId === me ? t("swaps.you") : m.sender.name}
                   </b>{" "}
-                  · {when(m.createdAt)}
+                  · {when(m.createdAt, locale)}
                 </p>
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
               </div>
@@ -256,13 +267,13 @@ export default async function Page({
                 <input type="hidden" name="swapId" value={s.id} />
                 <input
                   name="body"
-                  placeholder="Write a message"
-                  aria-label="Message"
+                  placeholder={t("swaps.messagePlaceholder")}
+                  aria-label={t("swaps.messageLabel")}
                   maxLength={1000}
                   required
                   className="min-w-0 flex-1"
                 />
-                <button>Send</button>
+                <button>{t("swaps.send")}</button>
               </form>
             )}
           </div>
@@ -278,37 +289,37 @@ export default async function Page({
       <Notice code={notice} />
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="space-y-2">
-          <h1 className="page-title">Swaps</h1>
-          <p className="text-gray-600">
-            Requests you sent and received, with a chat for each one.
-          </p>
+          <h1 className="page-title">{t("swaps.title")}</h1>
+          <p className="text-gray-600">{t("swaps.subtitle")}</p>
         </div>
         <Link href="/blocked" className="text-sm text-gray-500 underline">
-          Blocked people
+          {t("blocked.title")}
         </Link>
       </div>
 
       {swaps.length === 0 && (
         <div className="card space-y-2 py-10 text-center">
-          <p className="font-serif text-xl">No swaps yet</p>
-          <p className="text-gray-600">
-            Find a book you like and offer one of yours.
-          </p>
+          <p className="font-serif text-xl">{t("swaps.emptyTitle")}</p>
+          <p className="text-gray-600">{t("swaps.emptyText")}</p>
           <Link href="/books" className="btn">
-            Browse books
+            {t("notFound.browse")}
           </Link>
         </div>
       )}
 
       {active.length > 0 && (
         <section className="space-y-4">
-          <h2 className="font-serif text-2xl">Active ({active.length})</h2>
+          <h2 className="font-serif text-2xl">
+            {t("swaps.active", { count: active.length })}
+          </h2>
           {active.map(renderSwap)}
         </section>
       )}
       {finished.length > 0 && (
         <section className="space-y-4">
-          <h2 className="font-serif text-2xl">Finished ({finished.length})</h2>
+          <h2 className="font-serif text-2xl">
+            {t("swaps.finished", { count: finished.length })}
+          </h2>
           {finished.map(renderSwap)}
         </section>
       )}

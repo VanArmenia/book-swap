@@ -6,6 +6,9 @@ import { ratingsFor } from "@/lib/ratings";
 import { knownCities } from "@/lib/city";
 import CityInput from "@/components/city-input";
 import Notice from "@/components/notice";
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
+import type { T } from "@/lib/i18n/translate";
 
 function Stat({
   href,
@@ -30,7 +33,7 @@ function Stat({
   );
 }
 
-function DeleteForm({ email }: { email: string }) {
+function DeleteForm({ email, t }: { email: string; t: T }) {
   return (
     <form action={deleteAccount} className="card form bg-white">
       {/* Gives password managers a username to fill, so they leave the confirmation box alone */}
@@ -45,7 +48,7 @@ function DeleteForm({ email }: { email: string }) {
         className="sr-only"
       />
       <label className="field">
-        Type DELETE to confirm
+        {t("profile.delete.confirmLabel")}
         <input
           name="confirm"
           placeholder="DELETE"
@@ -58,7 +61,7 @@ function DeleteForm({ email }: { email: string }) {
         />
       </label>
       <label className="field">
-        Your password
+        {t("profile.delete.password")}
         <input
           name="password"
           type="password"
@@ -67,7 +70,7 @@ function DeleteForm({ email }: { email: string }) {
         />
       </label>
       <button className="self-start bg-red-700 hover:bg-red-800">
-        Permanently delete my account
+        {t("profile.delete.submit")}
       </button>
     </form>
   );
@@ -80,6 +83,7 @@ export default async function Page({
 }) {
   const { notice } = await searchParams;
   const user = await requireUser();
+  const { t } = await getT();
   const profile = await db.profile.findUnique({ where: { id: user.id } });
 
   const cities = await knownCities();
@@ -89,13 +93,10 @@ export default async function Page({
       <div className="mx-auto max-w-md space-y-6 py-6">
         <Notice code={notice} />
         <div className="space-y-2 text-center">
-          <h1 className="page-title">Finish deleting your account</h1>
-          <p className="text-gray-600">
-            Your BookSwap data is already removed. Enter your password to delete
-            your login too.
-          </p>
+          <h1 className="page-title">{t("profile.finishTitle")}</h1>
+          <p className="text-gray-600">{t("profile.finishText")}</p>
         </div>
-        <DeleteForm email={user.email} />
+        <DeleteForm email={user.email} t={t} />
       </div>
     );
   }
@@ -105,15 +106,12 @@ export default async function Page({
     return (
       <div className="mx-auto max-w-md space-y-6 py-6">
         <div className="space-y-2 text-center">
-          <h1 className="page-title">Set up your profile</h1>
-          <p className="text-gray-600">
-            Your city helps other readers find books near them. One last step
-            before you can list books.
-          </p>
+          <h1 className="page-title">{t("profile.setupTitle")}</h1>
+          <p className="text-gray-600">{t("profile.setupText")}</p>
         </div>
         <form action={saveProfile} className="card form">
           <label className="field">
-            Name
+            {t("profile.name")}
             <input
               name="name"
               defaultValue={user.name}
@@ -122,19 +120,19 @@ export default async function Page({
             />
           </label>
           <label className="field">
-            City
+            {t("profile.city")}
             <CityInput cities={cities} />
           </label>
           <label className="field">
-            About you (optional)
+            {t("profile.aboutOptional")}
             <textarea
               name="bio"
               rows={3}
               maxLength={500}
-              placeholder="What do you like to read?"
+              placeholder={t("profile.bioPlaceholderSetup")}
             />
           </label>
-          <button>Save and continue</button>
+          <button>{t("profile.saveContinue")}</button>
         </form>
       </div>
     );
@@ -174,35 +172,39 @@ export default async function Page({
           href={`/users/${me}`}
           className="btn-outline w-full justify-center sm:w-auto"
         >
-          View public profile
+          {t("profile.viewPublic")}
         </Link>
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">Your activity</h2>
+        <h2 className="font-serif text-2xl">{t("profile.activity")}</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Stat
             href="/my-books"
             value={listed}
-            label="Books listed"
-            hint={`${available} available`}
+            label={t("profile.booksListed")}
+            hint={t("profile.availableHint", { count: available })}
           />
           <Stat
             href="/swaps"
             value={sent + received}
-            label="Pending requests"
-            hint={`${received} received · ${sent} sent`}
+            label={t("profile.pendingRequests")}
+            hint={t("profile.pendingHint", { received, sent })}
           />
-          <Stat href="/swaps" value={active} label="Active swaps" />
-          <Stat href="/swaps" value={completed} label="Completed swaps" />
+          <Stat href="/swaps" value={active} label={t("profile.activeSwaps")} />
+          <Stat
+            href="/swaps"
+            value={completed}
+            label={t("profile.completedSwaps")}
+          />
           <Stat
             href={`/users/${me}`}
             value={rating ? rating.avg.toFixed(1) : "–"}
-            label="Rating"
+            label={t("profile.rating")}
             hint={
               rating
-                ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}`
-                : "No reviews yet"
+                ? t("profile.reviews", { count: rating.count })
+                : t("profile.noReviews")
             }
           />
         </div>
@@ -210,10 +212,10 @@ export default async function Page({
 
       <div className="grid items-start gap-6 md:grid-cols-[1fr_20rem]">
         <section className="card">
-          <h2 className="font-serif text-xl">Your details</h2>
+          <h2 className="font-serif text-xl">{t("profile.details")}</h2>
           <form action={saveProfile} className="form">
             <label className="field">
-              Name
+              {t("profile.name")}
               <input
                 name="name"
                 defaultValue={profile.name}
@@ -222,40 +224,35 @@ export default async function Page({
               />
             </label>
             <label className="field">
-              City
+              {t("profile.city")}
               <CityInput cities={cities} defaultValue={profile.city} />
             </label>
             <label className="field">
-              About you
+              {t("profile.about")}
               <textarea
                 name="bio"
                 rows={4}
                 maxLength={500}
                 defaultValue={profile.bio ?? ""}
-                placeholder="What do you like to read? Where can you meet for swaps?"
+                placeholder={t("profile.bioPlaceholder")}
               />
             </label>
-            <p className="muted">
-              Name, city and about you are shown on your public profile.
-            </p>
-            <button className="self-start">Save changes</button>
+            <p className="muted">{t("profile.publicNote")}</p>
+            <button className="self-start">{t("profile.save")}</button>
           </form>
         </section>
 
         <section className="card">
-          <h2 className="font-serif text-xl">Account</h2>
+          <h2 className="font-serif text-xl">{t("profile.account")}</h2>
           <p className="text-sm">
-            <span className="text-gray-500">Email</span>
+            <span className="text-gray-500">{t("profile.email")}</span>
             <br />
             {user.email}
           </p>
-          <p className="muted">
-            Only you see your email. Other readers contact you through the swap
-            chat.
-          </p>
+          <p className="muted">{t("profile.emailNote")}</p>
           <p className="border-t border-gray-200 pt-3 text-sm">
             <Link href="/blocked" className="underline">
-              Blocked people
+              {t("blocked.title")}
             </Link>
           </p>
         </section>
@@ -264,34 +261,20 @@ export default async function Page({
       <section className="rounded-2xl border border-red-200 bg-red-50/50 p-5">
         <details>
           <summary className="cursor-pointer font-medium text-red-800">
-            Delete my account
+            {t("profile.delete.summary")}
           </summary>
           <div className="mt-4 space-y-4">
             <div className="space-y-2 text-sm text-gray-700">
-              <p>
-                <b>This can&apos;t be undone.</b> When you delete your account:
-              </p>
+              <p>{rich(t("profile.delete.warn"), { b: (c) => <b>{c}</b> })}</p>
               <ul className="list-disc space-y-1 pl-5">
-                <li>
-                  Your name, email, city, bio, listed books, book photos and
-                  messages are deleted.
-                </li>
-                <li>
-                  Your open swaps are cancelled, and the other people are
-                  emailed.
-                </li>
-                <li>
-                  Completed swaps stay in the other person&apos;s history under
-                  &ldquo;Deleted user&rdquo;.
-                </li>
-                <li>
-                  Ratings you gave stay as a score only, without your name or
-                  comment.
-                </li>
-                <li>Safety reports that involve you are kept.</li>
+                <li>{t("profile.delete.l1")}</li>
+                <li>{t("profile.delete.l2")}</li>
+                <li>{t("profile.delete.l3")}</li>
+                <li>{t("profile.delete.l4")}</li>
+                <li>{t("profile.delete.l5")}</li>
               </ul>
             </div>
-            <DeleteForm email={user.email} />
+            <DeleteForm email={user.email} t={t} />
           </div>
         </details>
       </section>

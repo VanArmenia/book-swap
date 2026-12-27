@@ -4,20 +4,29 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { logout } from "@/lib/actions";
 import { SITE } from "@/lib/site";
+import { getT } from "@/lib/i18n/server";
 
 export default async function Page() {
   const user = await requireUser();
-  const profile = await db.profile.findUnique({ where: { id: user.id }, select: { suspendedAt: true } });
+  const { t } = await getT();
+  const profile = await db.profile.findUnique({
+    where: { id: user.id },
+    select: { suspendedAt: true },
+  });
   if (!profile?.suspendedAt) redirect("/");
   return (
     <div className="mx-auto max-w-md space-y-6 py-6 text-center">
-      <h1 className="page-title">Your account is suspended</h1>
+      <h1 className="page-title">{t("suspended.title")}</h1>
       <p className="text-gray-600">
-        Your books are hidden, your open swaps were cancelled, and you can&apos;t swap or send messages. If you think this is a mistake, contact us at {SITE.contactEmail}.
+        {t("suspended.text", { email: SITE.contactEmail })}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
-        <Link href="/profile" className="btn-outline">My profile and account</Link>
-        <form action={logout}><button>Log out</button></form>
+        <Link href="/profile" className="btn-outline">
+          {t("suspended.profile")}
+        </Link>
+        <form action={logout}>
+          <button>{t("nav.logout")}</button>
+        </form>
       </div>
     </div>
   );
