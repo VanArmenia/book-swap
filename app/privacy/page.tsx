@@ -106,6 +106,14 @@ export default function Page() {
         We don&apos;t use advertising or analytics cookies, and we don&apos;t
         sell your data.
       </p>
+      <p>
+        Some links to bookshops (for example Bookshop.org or Amazon) are
+        affiliate links: if you buy through them, we may earn a small commission
+        at no extra cost to you. Following such a link takes you to the
+        shop&apos;s own website, which has its own privacy policy. We send them
+        nothing about you; the link contains only the book&apos;s ISBN or title
+        and our affiliate id. The same goes for the donation link in the footer.
+      </p>
 
       <h2>Cookies</h2>
       <p>

@@ -404,4 +404,12 @@ export const en = {
   "mail.completed.body": "Your swap of <b>{offered}</b> for <b>{wanted}</b> is complete. You can now rate {name}.",
   "mail.closed.subject": "A swap was cancelled",
   "mail.closed.body": "The other person closed their BookSwap account, so the swap of <b>{offered}</b> for <b>{wanted}</b> was cancelled. Your book is available for swaps again.",
+
+  // Support & shopping links
+  "footer.support": "Support BookSwap",
+  "buy.title": "Want a new copy of this book?",
+  "buy.bookshop": "Buy at Bookshop.org",
+  "buy.amazon": "Buy on Amazon",
+  "buy.disclosure": "Affiliate links: if you buy through them, BookSwap earns a small commission at no extra cost to you.",
+  "wish.buyNew": "Buy a new copy",
 };

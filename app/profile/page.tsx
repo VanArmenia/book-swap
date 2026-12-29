@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { saveProfile, deleteAccount } from "@/lib/actions";
+import { saveProfile, deleteAccount, logout } from "@/lib/actions";
 import { ratingsFor } from "@/lib/ratings";
 import { knownCities } from "@/lib/city";
 import CityInput from "@/components/city-input";
@@ -209,6 +209,11 @@ export default async function Page({
           />
         </div>
       </section>
+
+      {/* On phones the header has no room for "Log out", so it lives here */}
+      <form action={logout} className="sm:hidden">
+        <button className="btn-outline w-full">{t("nav.logout")}</button>
+      </form>
 
       <div className="grid items-start gap-6 md:grid-cols-[1fr_20rem]">
         <section className="card">

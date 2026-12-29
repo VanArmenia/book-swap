@@ -395,4 +395,12 @@ export const ko: Dictionary = {
   "mail.completed.body": "<b>{offered}</b>와(과) <b>{wanted}</b>의 교환이 완료되었어요. 이제 {name}님을 평가할 수 있어요.",
   "mail.closed.subject": "교환이 취소되었어요",
   "mail.closed.body": "상대방이 BookSwap 계정을 탈퇴해서 <b>{offered}</b>와(과) <b>{wanted}</b>의 교환이 취소되었어요. 회원님의 책은 다시 교환할 수 있어요.",
+
+  // Support & shopping links
+  "footer.support": "BookSwap 후원하기",
+  "buy.title": "이 책의 새 책이 필요하세요?",
+  "buy.bookshop": "Bookshop.org에서 구매",
+  "buy.amazon": "Amazon에서 구매",
+  "buy.disclosure": "제휴 링크예요. 이 링크로 구매하시면 추가 비용 없이 BookSwap에 소정의 수수료가 지급돼요.",
+  "wish.buyNew": "새 책 구매하기",
 };

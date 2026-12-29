@@ -22,6 +22,7 @@ import {
 import BookCover from "@/components/book-cover";
 import OfferForm from "@/components/offer-form";
 import ShareButton from "@/components/share-button";
+import { buyLinks } from "@/lib/monetize";
 
 const load = (id: string) =>
   db.book.findFirst({
@@ -182,6 +183,34 @@ export default async function Page({
           {available && me !== book.ownerId && (
             <OfferForm bookId={book.id} signedIn={Boolean(me)} mine={mine} />
           )}
+          {(() => {
+            const links = buyLinks(book);
+            return (
+              links.length > 0 && (
+                <div className="rounded-md bg-gray-50 px-4 py-3 text-sm">
+                  <p className="font-medium">{t("buy.title")}</p>
+                  <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                    {links.map((l) => (
+                      <a
+                        key={l.shop}
+                        href={l.url}
+                        target="_blank"
+                        rel="sponsored nofollow noopener"
+                        className="font-medium text-emerald-700 underline"
+                      >
+                        {t(
+                          l.shop === "bookshop" ? "buy.bookshop" : "buy.amazon",
+                        )}
+                      </a>
+                    ))}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {t("buy.disclosure")}
+                  </p>
+                </div>
+              )
+            );
+          })()}
           <ShareButton
             title={t("book.titleBy", {
               title: book.title,

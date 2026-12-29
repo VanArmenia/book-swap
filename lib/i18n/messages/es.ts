@@ -399,4 +399,12 @@ export const es: Dictionary = {
   "mail.completed.body": "Tu intercambio de <b>{offered}</b> por <b>{wanted}</b> se ha completado. Ya puedes valorar a {name}.",
   "mail.closed.subject": "Se canceló un intercambio",
   "mail.closed.body": "La otra persona cerró su cuenta de BookSwap, así que se canceló el intercambio de <b>{offered}</b> por <b>{wanted}</b>. Tu libro vuelve a estar disponible para intercambios.",
+
+  // Support & shopping links
+  "footer.support": "Apoyar BookSwap",
+  "buy.title": "¿Quieres un ejemplar nuevo de este libro?",
+  "buy.bookshop": "Comprar en Bookshop.org",
+  "buy.amazon": "Comprar en Amazon",
+  "buy.disclosure": "Enlaces de afiliado: si compras a través de ellos, BookSwap recibe una pequeña comisión sin coste adicional para ti.",
+  "wish.buyNew": "Comprar un ejemplar nuevo",
 };

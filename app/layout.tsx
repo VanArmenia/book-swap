@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getUser } from "@/lib/session";
 import { logout } from "@/lib/actions";
 import { isAdminEmail } from "@/lib/admin";
+import { donateUrl } from "@/lib/monetize";
 import { getT } from "@/lib/i18n/server";
 import { clientMessages } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const link = "whitespace-nowrap px-2 py-2 text-gray-600 hover:text-black sm:px-3";
+const link = "whitespace-nowrap px-1 py-2 text-gray-600 hover:text-black sm:px-3";
 
 async function UserLinks() {
   const user = await getUser();
@@ -32,7 +33,7 @@ async function UserLinks() {
       <Link href="/swaps" className={link}>{t("nav.swaps")}</Link>
       <Link href="/profile" className={link}>{t("nav.profile")}</Link>
       {isAdminEmail(user.email) && <Link href="/admin" className={link}>{t("nav.admin")}</Link>}
-      <form action={logout}><button className="whitespace-nowrap bg-transparent px-2 py-2 text-gray-600 hover:bg-transparent hover:text-black sm:px-3">{t("nav.logout")}</button></form>
+      <form action={logout} className="hidden sm:block"><button className="whitespace-nowrap bg-transparent px-2 py-2 text-gray-600 hover:bg-transparent hover:text-black sm:px-3">{t("nav.logout")}</button></form>
     </>
   ) : (
     <>
@@ -52,17 +53,22 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <header className="border-b border-gray-200">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
             <Link href="/" className="font-serif text-2xl font-bold">BookSwap</Link>
-            <form action="/books" className="order-last flex w-full items-center gap-2 rounded-md bg-gray-100 px-3 sm:order-none sm:w-auto sm:flex-1">
+            <form action="/books" className="flex min-w-0 flex-1 items-center gap-2 rounded-md bg-gray-100 px-3">
               <span aria-hidden className="text-gray-400">⌕</span>
               <input
                 name="q"
                 placeholder={t("nav.searchPlaceholder")}
                 aria-label={t("nav.searchLabel")}
-                className="flex-1 bg-transparent"
+                className="min-w-0 flex-1 bg-transparent"
                 style={{ border: 0, outline: "none" }}
               />
             </form>
-            <nav className="ml-auto flex flex-wrap items-center justify-end text-sm sm:ml-0">
+            <nav className="flex w-full items-center justify-between text-[13px] sm:w-auto sm:text-sm sm:flex-wrap sm:justify-end">
+              {donateUrl() && (
+                <a href={donateUrl()!} target="_blank" rel="noopener" title={t("footer.support")} aria-label={t("footer.support")} className="whitespace-nowrap py-2 text-rose-600 hover:text-rose-800 px-1 sm:px-3">
+                  ♥<span className="hidden lg:inline"> {t("footer.support")}</span>
+                </a>
+              )}
               <Suspense fallback={null}><UserLinks /></Suspense>
             </nav>
           </div>
@@ -71,7 +77,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <footer className="border-t border-gray-200">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-gray-500">
             <span>© {new Date().getFullYear()} BookSwap</span>
-            <nav className="flex items-center gap-4">
+            <nav className="flex flex-wrap items-center gap-4">
+              {donateUrl() && <a href={donateUrl()!} target="_blank" rel="noopener" className="hover:text-black">♥ {t("footer.support")}</a>}
               <Link href="/terms" className="hover:text-black">{t("footer.terms")}</Link>
               <Link href="/privacy" className="hover:text-black">{t("footer.privacy")}</Link>
               <LanguageSwitcher />

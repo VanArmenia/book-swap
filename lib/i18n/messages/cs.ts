@@ -409,4 +409,12 @@ export const cs: Dictionary = {
   "mail.completed.body": "Tvoje výměna <b>{offered}</b> za <b>{wanted}</b> je dokončena. Teď můžeš ohodnotit uživatele {name}.",
   "mail.closed.subject": "Výměna byla zrušena",
   "mail.closed.body": "Druhá osoba zrušila svůj účet na BookSwap, a proto byla výměna <b>{offered}</b> za <b>{wanted}</b> zrušena. Tvoje kniha je opět k dispozici pro výměnu.",
+
+  // Support & shopping links
+  "footer.support": "Podpořit BookSwap",
+  "buy.title": "Chceš novou knihu?",
+  "buy.bookshop": "Koupit na Bookshop.org",
+  "buy.amazon": "Koupit na Amazonu",
+  "buy.disclosure": "Affiliate odkazy: pokud přes ně nakoupíš, BookSwap dostane malou provizi, tebe to nic navíc nestojí.",
+  "wish.buyNew": "Koupit novou knihu",
 };

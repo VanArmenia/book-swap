@@ -1,3 +1,4 @@
+import { buyLinks } from "@/lib/monetize";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -136,6 +137,19 @@ export default async function Page({
                     <p className="text-sm text-gray-600">{w.author}</p>
                   )}
                   {w.note && <p className="text-sm text-gray-500">{w.note}</p>}
+                  {buyLinks(w)
+                    .slice(-1)
+                    .map((l) => (
+                      <a
+                        key={l.shop}
+                        href={l.url}
+                        target="_blank"
+                        rel="sponsored nofollow noopener"
+                        className="mt-1 inline-block text-sm text-emerald-700 underline"
+                      >
+                        {t("wish.buyNew")}
+                      </a>
+                    ))}
                 </div>
                 <form action={deleteWish}>
                   <input type="hidden" name="id" value={w.id} />

@@ -399,4 +399,12 @@ export const de: Dictionary = {
   "mail.completed.body": "Dein Tausch von <b>{offered}</b> gegen <b>{wanted}</b> ist abgeschlossen. Du kannst {name} jetzt bewerten.",
   "mail.closed.subject": "Ein Tausch wurde abgebrochen",
   "mail.closed.body": "Die andere Person hat ihr BookSwap-Konto geschlossen, deshalb wurde der Tausch von <b>{offered}</b> gegen <b>{wanted}</b> abgebrochen. Dein Buch steht wieder für Tausche zur Verfügung.",
+
+  // Support & shopping links
+  "footer.support": "BookSwap unterstützen",
+  "buy.title": "Du möchtest ein neues Exemplar dieses Buchs?",
+  "buy.bookshop": "Bei Bookshop.org kaufen",
+  "buy.amazon": "Bei Amazon kaufen",
+  "buy.disclosure": "Affiliate-Links: Wenn du darüber kaufst, erhält BookSwap eine kleine Provision, für dich entstehen keine Mehrkosten.",
+  "wish.buyNew": "Neues Exemplar kaufen",
 };

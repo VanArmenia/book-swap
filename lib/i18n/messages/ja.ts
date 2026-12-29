@@ -395,4 +395,12 @@ export const ja: Dictionary = {
   "mail.completed.body": "<b>{offered}</b>と<b>{wanted}</b>の交換が完了しました。{name}さんを評価できるようになりました。",
   "mail.closed.subject": "交換がキャンセルされました",
   "mail.closed.body": "相手の方がBookSwapのアカウントを閉鎖したため、<b>{offered}</b>と<b>{wanted}</b>の交換はキャンセルされました。あなたの本は、再び交換できる状態になっています。",
+
+  // Support & shopping links
+  "footer.support": "BookSwapを応援する",
+  "buy.title": "この本の新品が欲しいですか？",
+  "buy.bookshop": "Bookshop.orgで購入",
+  "buy.amazon": "Amazonで購入",
+  "buy.disclosure": "アフィリエイトリンクです。リンク経由でご購入いただくと、追加費用なしでBookSwapに少額の手数料が入ります。",
+  "wish.buyNew": "新品を購入",
 };
